@@ -24,21 +24,24 @@ export interface ActionEffect {
   value: number | string;
 }
 
+/** Compare a runtime value: `==`/`!=` as given, the rest as numbers. */
 export interface ActionConditionRule {
-  op?: "==" | ">=" | "<=" | ">" | "<" | "!=";
-  method?: "eq" | "gt" | "lt" | "gte" | "lte" | "neq"; // Keep for backwards compatibility if needed
-  value: number | string | any[];
+  op: "==" | "!=" | ">=" | "<=" | ">" | "<";
+  value: number | string;
 }
+
+/**
+ * When an auto action fires: every key is a runtime value (`hp` is pet.hp),
+ * and all must hold. Each test is a rule, a list (one of these), or a plain
+ * value (equal to it).
+ */
+export type AutoActionWhen = Record<string, ActionConditionRule | (number | string)[] | number | string>;
 
 export interface ActionDef {
   action?: string;
   animationSet: Record<string, string[]>;
   dialogues?: DialogItem[];
   move?: string;
-  auto?: boolean;
-  condition?: Partial<
-    Record<string, ActionConditionRule | number | string | any[]>
-  >;
 }
 
 export type IdleActionMap = Record<string, IdleActionDef>;

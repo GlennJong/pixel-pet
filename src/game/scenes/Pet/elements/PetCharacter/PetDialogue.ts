@@ -1,4 +1,4 @@
-import { setRuntimeData, runtimeData } from "@/game/runtimeData";
+import { setRuntimeData } from "@/game/runtimeData";
 import { resolveCharacter } from "../../utils/stage";
 import {
   PrimaryDialogue,
@@ -21,8 +21,8 @@ export class PetDialogue extends Phaser.GameObjects.Container {
     this.dialogue.initDialogue(
       {
         ...dialogueConfig,
-        sceneWidth: (runtimeData("system.core") as any)?.get()?.canvas?.width || 160,
-        sceneHeight: (runtimeData("system.core") as any)?.get()?.canvas?.height || 144
+        sceneWidth: scene.scale.width,
+        sceneHeight: scene.scale.height,
       },
       {
         onDialogueStart: () => setRuntimeData("global.is_paused", true),

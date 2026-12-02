@@ -1,4 +1,5 @@
 import type { ActionConfig, AtlasLookup, GameConfigFiles } from './types';
+import { QUEUE_MODES } from './types';
 import { branchKey, conditionChangers, expectedConditionCells, Section } from './rules';
 
 /**
@@ -171,6 +172,7 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     for (const k of Object.keys(a.when)) if (!stateKeys.has(k)) fail('auto-action-refs', `${a.action}.${k}`);
     const c = a.when.condition;
     if (c && !conditionNames.includes(String(c.value))) fail('auto-action-refs', `${a.action}: condition ${c.value}`);
+    if (a.queue !== undefined && !QUEUE_MODES.includes(a.queue)) fail('auto-action-refs', `${a.action}: queue ${a.queue}`);
   }
   for (const c of Object.values(commands)) {
     if (!actionNames.has(c.action)) fail('command-refs', c.action);

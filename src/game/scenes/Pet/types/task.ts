@@ -1,5 +1,3 @@
-import { DialogItem } from "../elements/PetCharacter/types";
-
 type UserParams = { user?: string };
 type AwardParams = { coin?: number };
 
@@ -9,14 +7,16 @@ export type Message = {
   content: string;
 };
 
+/**
+ * One queued request: who asked, for which action, with what params. Never
+ * the action's config — that is looked up when the task runs, so a task
+ * queued (or saved) before the config changed still plays the current one.
+ */
 export type Task = {
   id?: string;
   user: string;
   action: string;
   params?: UserParams & AwardParams & { [key: string]: string | number };
-  dialogues?: DialogItem[];
-  move?: string;
-  callback?: () => void;
 };
 
 export type CommandMap = {

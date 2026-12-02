@@ -4,6 +4,7 @@ import { getPetRuntimeDataKey, PET_STATIC_KEYS } from "../../constants";
 import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
 import { RoomExtraItem, RoomStageItem } from "./types";
 import { findStage } from "../../utils/stage";
+import { DEPTH, ROOM } from "../../layout";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 
 const DEFAULT_SPRITE = { key: "", frame: "" };
@@ -53,15 +54,15 @@ export class Room {
   private initBasicSprites = () => {
     this.background = this.scene.make.sprite(DEFAULT_SPRITE).setOrigin(0);
     this.background.setPosition(0, 0);
-    this.background.setDepth(0);
+    this.background.setDepth(DEPTH.ROOM_BACKGROUND);
 
     this.back = this.scene.make.sprite(DEFAULT_SPRITE).setOrigin(0);
     this.back.setPosition(0, 0);
-    this.back.setDepth(1);
+    this.back.setDepth(DEPTH.ROOM_BACK);
 
     this.front = this.scene.make.sprite(DEFAULT_SPRITE).setOrigin(0);
-    this.front.setPosition(0, 80);
-    this.front.setDepth(100);
+    this.front.setPosition(0, ROOM.FRONT_Y);
+    this.front.setDepth(DEPTH.ROOM_FRONT);
   };
 
   private handleRenderRoomByWatchedState = (value: number) => {
@@ -88,7 +89,7 @@ export class Room {
       this.extras = [];
     }
 
-    newextras.forEach(({ x, y, animation, depth = 1 }) => {
+    newextras.forEach(({ x, y, animation, depth = DEPTH.ROOM_EXTRA }) => {
       const current = this.scene.make
         .sprite(DEFAULT_SPRITE)
         .setOrigin(0)
@@ -101,7 +102,7 @@ export class Room {
   };
 
   destroy() {
-    this.watchState?.unwatchAll();
+    this.watchState?.unwatch(this.handleRenderRoomByWatchedState);
     this.background?.destroy();
     this.back?.destroy();
     this.front?.destroy();

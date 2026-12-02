@@ -11,7 +11,6 @@ import { filterFromMatchList } from "@/game/utils/filterFromMatchList";
 import { Message, CommandMap, Task } from "../types";
 
 import { getStaticData } from "@/game/staticData";
-import { resolveCharacter } from "../utils/stage";
 import { MESSAGE_QUEUE_STORE_KEY, PET_TASK_QUEUE_MAX_RETRY } from "../constants";
 
 // Generate a unique fallback ID for tasks
@@ -35,6 +34,8 @@ export class TaskQueue {
   private scene: Phaser.Scene;
 
   private retryCounts: Map<string, number> = new Map();
+  /** Tasks are held, not run, until start(): the pet is not ready before. */
+  private started = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -65,19 +66,17 @@ export class TaskQueue {
     const tasks: Task[] = [];
     let updated = false;
 
-    const actionsConfig = resolveCharacter().actions;
-
     messages.forEach((msg) => {
       const result = filterFromMatchList(msg, this.commandMapList);
       
       if (result) {
         console.log({ result });
 
-        tasks.push({ 
-          id: generateTaskId(), 
-          ...actionsConfig[result.action], 
-          ...msg, 
-          ...result 
+        tasks.push({
+          id: generateTaskId(),
+          user: msg.user,
+          action: result.action,
+          params: result.params,
         });
         updated = true;
       }
@@ -90,10 +89,19 @@ export class TaskQueue {
   };
 
   private handleTaskQueueChange = (tasks: Task[]) => {
-    if (!this.timerEvent && tasks.length > 0) {
+    if (this.started && !this.timerEvent && tasks.length > 0) {
       this.startNextTask();
     }
   };
+
+  /**
+   * Begin running tasks — including any already waiting, such as a queue
+   * restored from a save, which no change would otherwise set going.
+   */
+  start() {
+    this.started = true;
+    this.handleTaskQueueChange(this.taskQueueState?.get() || []);
+  }
 
   addTask(task: Task) {
     const queue = this.taskQueueState?.get() || [];

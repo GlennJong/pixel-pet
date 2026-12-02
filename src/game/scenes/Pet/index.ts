@@ -17,6 +17,7 @@ import {
   TaskQueue,
 } from "./systems";
 import { Task } from "./types";
+import type { QueueMode } from "@/game/gameConfig/types";
 import { StatItem } from "./types/common";
 import {
   getPetRuntimeDataKey,
@@ -106,12 +107,7 @@ export default class PetScene extends Scene {
 
     this.autoActions = new AutoActionSystem();
     this.autoActions.init({
-      onTrigger: (action) =>
-        this.handleAddEmergencyTask({
-          ...action,
-          action: action.action,
-          user: SYSTEM_USER,
-        }),
+      onTrigger: (action, queue) => this.enqueueAutoAction({ action, user: SYSTEM_USER }, queue),
     });
   }
 
@@ -120,6 +116,9 @@ export default class PetScene extends Scene {
     this.screen?.start();
     this.isPetReady = true;
     setRuntimeData("global.is_paused", false);
+    // Only now: a task run earlier would be refused and dropped after retries.
+    this.taskQueue?.start();
+    this.autoActions?.evaluate();
   }
 
   private handleSelect = (actionName: string | undefined) => {
@@ -138,11 +137,8 @@ export default class PetScene extends Scene {
   };
 
   private resolveActionTask(actionName: string): Task | null {
-    const actionsConfig = resolveCharacter().actions;
-
-    const action = actionsConfig[actionName];
-    return action
-      ? { ...action, action: actionName, user: SYSTEM_USER }
+    return resolveCharacter().actions[actionName]
+      ? { action: actionName, user: SYSTEM_USER }
       : null;
   }
 
@@ -151,10 +147,21 @@ export default class PetScene extends Scene {
     return this.runner.run(queued);
   }
 
-  handleAddEmergencyTask(task: Task) {
-    this.taskQueue?.clearQueue();
-    this.screen?.interrupt();
-    this.taskQueue?.addEmergentTask(task);
+  /** Put a fired auto action on the queue the way its rule says (see QueueMode). */
+  private enqueueAutoAction(task: Task, queue: QueueMode) {
+    switch (queue) {
+      case "replace":
+        this.taskQueue?.clearQueue();
+        this.screen?.interrupt();
+        this.taskQueue?.addEmergentTask(task);
+        break;
+      case "next":
+        this.taskQueue?.addEmergentTask(task);
+        break;
+      case "append":
+        this.taskQueue?.addTask(task);
+        break;
+    }
   }
 
   update() {

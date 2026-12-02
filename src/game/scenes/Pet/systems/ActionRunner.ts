@@ -13,8 +13,11 @@ type Effect = Partial<Record<string, ActionEffect>>;
  * decides what happens; the stage only shows it.
  */
 export interface ActionStage {
-  /** Play the action's animation, once the pet is free to. */
-  play(action: string): Promise<void>;
+  /**
+   * Play the action's performance once the pet is free to. Resolves when it
+   * has finished — true — or was interrupted — false.
+   */
+  play(action: string): Promise<boolean>;
   /** Say one of the lines, placeholders filled from `replacement`. */
   say(
     dialogues: DialogItem[],
@@ -34,9 +37,11 @@ export interface ActionRunnerDeps {
  * Runs one task from the queue, start to finish:
  *
  *   redirect  – the current condition may swap the action (dead → lock)
- *   play      – the animation
+ *   resolve   – the action's config, looked up now, at the current stage
+ *   play      – the performance, to its end
  *   effect    – condition, then stats
  *   say       – the dialogue, with {{user}} and the effect's amounts filled in
+ *               (skipped when the performance was interrupted)
  *   move      – to another scene, when the action says so
  *
  * Resolves true when the task ran, false when it threw (the queue retries).
@@ -50,24 +55,23 @@ export class ActionRunner {
 
   async run(queued: Task): Promise<boolean> {
     const { stage, condition, stats, onMove } = this.deps;
-    const task = redirectTask(
-      queued,
-      condition.getConfig(),
-      resolveCharacter().actions,
-    );
-    const { action, user, params, dialogues, move } = task;
+    const actions = resolveCharacter().actions;
+    const { action, user, params } = redirectTask(queued, condition.getConfig(), actions);
+    const def = actions[action];
     const effect = configuredEffect(action);
 
     try {
-      await stage.play(action);
+      const finished = await stage.play(action);
       condition.runEffect(effect || {});
       stats.runEffect(effect || {});
 
-      if (dialogues) {
-        await stage.say(dialogues, dialogueReplacement(user, effect, params));
+      // An interrupted action still counts, but says nothing: the action
+      // that interrupted it is about to play.
+      if (finished && def?.dialogues) {
+        await stage.say(def.dialogues, dialogueReplacement(user, effect, params));
       }
 
-      if (move) onMove(move, params);
+      if (def?.move) onMove(def.move, params);
       return true;
     } catch (err) {
       console.error("ActionRunner error:", err);

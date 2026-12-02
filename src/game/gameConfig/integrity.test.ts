@@ -54,6 +54,7 @@ describe('each rule fires when broken', () => {
     ['placeholder', (f) => { (f.locale.action as Record<string, string>).eat = '{{level}}'; }],
     ['effect-refs', (f) => { f.effects[0].action = 'nope'; }],
     ['auto-action-refs', (f) => { f.autoActions[0].when = { nope: { op: '==', value: 1 } }; }],
+    ['auto-action-refs', (f) => { (f.autoActions[0] as { queue?: string }).queue = 'later'; }],
     ['command-refs', (f) => { f.commands.eat.action = 'nope'; }],
     ['action-triggered', (f) => { f.autoActions = f.autoActions.filter((a) => a.action !== 'revive'); }],
     ['header-menu', (f) => { f.header.menu[0].animation.selected = 'nope'; }],

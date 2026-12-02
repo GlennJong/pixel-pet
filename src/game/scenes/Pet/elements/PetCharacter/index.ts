@@ -9,11 +9,12 @@ import { selectFromPriority } from "@/game/utils/selectFromPriority";
 import { getStaticData } from "@/game/staticData";
 import { resolveStateBranch } from "../../utils/stateBranch";
 import { resolveCharacter, watchedValue } from "../../utils/stage";
+import { DEPTH } from "../../layout";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import {
   getPetRuntimeDataKey,
   PET_STATIC_KEYS,
-  PET_CHARACTER_DIALOGUE_TYPING_DELAY,
+  PET_IDLE_POLL_INTERVAL,
 } from "../../constants";
 import {
   ActionDef,
@@ -58,7 +59,7 @@ export class PetCharacter extends Character {
 
     this.settings = settings;
 
-    this.character.setDepth(2);
+    this.character.setDepth(DEPTH.CHARACTER);
 
     this.idleActions = resolved.idleActions;
     this.activities = resolved.actions;
@@ -70,13 +71,15 @@ export class PetCharacter extends Character {
     if (config.watch && config.stages) {
       const watchKey = getPetRuntimeDataKey(config.watch);
       this.watchState = runtimeData(watchKey as KnownRuntimeDataKey);
-      this.watchState?.watch((value: number) => this.handleCharacterUpgrade(value));
+      this.watchState?.watch(this.handleWatchedChange);
       this.handleCharacterUpgrade(watchedValue(config.watch));
     } else {
       // default animation
       this.handleAutomaticAction();
     }
   }
+
+  private handleWatchedChange = (value: number) => this.handleCharacterUpgrade(value);
 
   /** Switch to the stage for `value`: its atlas, animations and actions. */
   private handleCharacterUpgrade(value: number) {
@@ -178,23 +181,25 @@ export class PetCharacter extends Character {
     }
   }
 
-  public async runFunctionalAction(actionKey: string) {
-    if (this._state !== PetState.IDLE) return;
+  /**
+   * Play an action's performance. True when it played to its end (or there
+   * was nothing to play), false when it was interrupted.
+   */
+  public async runFunctionalAction(actionKey: string): Promise<boolean> {
+    if (this._state !== PetState.IDLE) return true;
 
-    if (!this.activities) return;
-    const action = this.activities[actionKey];
-    if (!action) return;
+    const action = this.activities?.[actionKey];
+    if (!action) return true;
 
-    const { animationSet } = action;
-
-    const currentAnimationSet = resolveStateBranch(animationSet);
-    if (!currentAnimationSet) return;
+    const currentAnimationSet = resolveStateBranch(action.animationSet);
+    if (!currentAnimationSet) return true;
 
     this._state = PetState.ACTING;
     await this.playAnimationSet(currentAnimationSet);
-    if (this.isInterrupted) return;
+    if (this.isInterrupted) return false;
     this._state = PetState.IDLE;
     this.handleDefaultIdleAction();
+    return true;
   }
 
   private async playAnimationSet(animationSet: string | string[]) {
@@ -209,10 +214,23 @@ export class PetCharacter extends Character {
     }
   }
 
-  public async runFunctionalActionAsync(action: string) {
+  /**
+   * Wait until the pet is free (idling, not mid-move or mid-action), then play
+   * the action. Resolves when the performance ends — so whoever awaits it
+   * (the ActionRunner) applies the effect and says the line afterwards, not
+   * while the animation is still on screen.
+   *
+   * This can be awaited only because no part ever waits forever: a looping
+   * animation (repeat -1) never completes, so Character.playAnimation
+   * resolves it at once, and interrupt() resolves whatever is pending. A
+   * looping part therefore cannot hold a performance; a state that should
+   * keep moving until something ends it (sleep) has no way to be expressed
+   * yet.
+   */
+  public async runFunctionalActionAsync(action: string): Promise<boolean> {
     await new Promise<void>((resolve) => {
       const timer = this.scene.time.addEvent({
-        delay: PET_CHARACTER_DIALOGUE_TYPING_DELAY,
+        delay: PET_IDLE_POLL_INTERVAL,
         loop: true,
         callback: () => {
           if (this._state === PetState.IDLE) {
@@ -222,7 +240,7 @@ export class PetCharacter extends Character {
         },
       });
     });
-    this.runFunctionalAction(action);
+    return this.runFunctionalAction(action);
   }
 
   public interrupt() {
@@ -247,9 +265,7 @@ export class PetCharacter extends Character {
   }
 
   public destroy() {
-    if (this.watchState) {
-      this.watchState.unwatchAll();
-    }
+    this.watchState?.unwatch(this.handleWatchedChange);
     if (this.autoActionTimer) {
       this.autoActionTimer.remove();
       this.autoActionTimer = undefined;

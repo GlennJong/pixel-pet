@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { redirectTask } from './redirectTask';
 import type { ActionMap } from '../elements/PetCharacter/types';
 import type { ConditionDef } from '../types/conditions';
@@ -18,11 +18,10 @@ const actions: ActionMap = {
 
 const death: ConditionDef = { redirect: { to: 'lock', except: ['revive'] } };
 
-// What the chat path queues: the action's own config already spread in.
+// What the chat path queues: who asked, and for what.
 const chatDrink = (): Task => ({
   id: 't1',
   user: 'viewer',
-  ...actions.drink,
   action: 'drink',
   params: { coin: 3 },
 });
@@ -34,13 +33,10 @@ describe('redirectTask', () => {
     expect(redirectTask(task, undefined, actions)).toBe(task);
   });
 
-  it('replaces what happens, keeps who asked', () => {
-    const callback = vi.fn();
-    const out = redirectTask({ ...chatDrink(), callback }, death, actions);
+  it('swaps the action, keeps who asked', () => {
+    const out = redirectTask(chatDrink(), death, actions);
     expect(out.action).toBe('lock');
-    expect(out.dialogues).toBe(actions.lock.dialogues);
     expect(out).toMatchObject({ id: 't1', user: 'viewer', params: { coin: 3 } });
-    expect(out.callback).toBe(callback);
   });
 
   it('lets the way out through', () => {

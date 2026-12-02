@@ -1,18 +1,14 @@
 // src/game/scenes/Pet/constants.ts
 
-export const PET_HEADER_TEXT_STYLE = {
-  fontFamily: "Tiny5",
-  fontSize: 8,
-  color: "#000",
-};
-export const PET_HEADER_HEIGHT = 25;
+// Screen layout (depths, sizes, timings) lives in ./layout.
 
 /** External commands land here (see systems/TaskQueue). */
 export const MESSAGE_QUEUE_STORE_KEY = "global.messageQueue";
 
 export const PET_TASK_QUEUE_INTERVAL = 150;
 export const PET_TASK_QUEUE_MAX_RETRY = 3;
-export const PET_CHARACTER_DIALOGUE_TYPING_DELAY = 50;
+/** How often a waiting action checks whether the pet is free yet, ms. */
+export const PET_IDLE_POLL_INTERVAL = 50;
 
 export const PET_NAMESPACE = "pet" as const;
 

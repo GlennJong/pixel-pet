@@ -3,8 +3,8 @@ import Phaser from "phaser";
 // elements
 import { getStaticData } from "@/game/staticData";
 import { resolveStateBranch } from "../../utils/stateBranch";
-import { getPetRuntimeDataKey, PET_HEADER_HEIGHT, PET_STATIC_KEYS } from "@/game/scenes/Pet/constants";
-import { runtimeData } from "@/game/runtimeData";
+import { getPetRuntimeDataKey, PET_STATIC_KEYS } from "@/game/scenes/Pet/constants";
+import { DEPTH, HEADER } from "../../layout";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 
 import { HeaderStatIcon } from "./HeaderStatIcon";
@@ -26,7 +26,6 @@ export class Header extends Phaser.GameObjects.Container {
 
   private background?: Phaser.GameObjects.NineSlice;
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
-  private readonly IDLE_TIMEOUT = 5000;
 
   constructor(scene: Phaser.Scene) {
     super(scene);
@@ -40,7 +39,7 @@ export class Header extends Phaser.GameObjects.Container {
 
     this.handleUpdateSelector();
 
-    this.setDepth(1000);
+    this.setDepth(DEPTH.HEADER);
     this.scene.add.existing(this);
 
     this.wakeUp();
@@ -67,12 +66,12 @@ export class Header extends Phaser.GameObjects.Container {
         frame: frameConfig.textureFrame,
         x: 0,
         y: 0,
-        width: (runtimeData("system.core") as any)?.get()?.canvas?.width || 160,
-        height: PET_HEADER_HEIGHT,
-        leftWidth: frameConfig.leftWidth || 8,
-        rightWidth: frameConfig.rightWidth || 8,
-        topHeight: frameConfig.topHeight || 8,
-        bottomHeight: frameConfig.bottomHeight || 8,
+        width: this.scene.scale.width,
+        height: HEADER.HEIGHT,
+        leftWidth: frameConfig.leftWidth || HEADER.FRAME_INSET,
+        rightWidth: frameConfig.rightWidth || HEADER.FRAME_INSET,
+        topHeight: frameConfig.topHeight || HEADER.FRAME_INSET,
+        bottomHeight: frameConfig.bottomHeight || HEADER.FRAME_INSET,
       })
       .setOrigin(0);
     this.add(this.background);
@@ -101,8 +100,8 @@ export class Header extends Phaser.GameObjects.Container {
     let currentX = 0;
     let currentPage = 0;
     const startX = 0;
-    const maxW = layout.maxWidth || 90;
-    const paddingX = layout.paddingX || 4;
+    const maxW = layout.maxWidth || HEADER.MENU_MAX_WIDTH;
+    const paddingX = layout.paddingX || HEADER.PADDING_X;
 
     const builtObjects: Phaser.GameObjects.Sprite[] = [];
 
@@ -131,9 +130,9 @@ export class Header extends Phaser.GameObjects.Container {
       this.add(icon);
       builtObjects.push(icon);
 
-      const arrowWidth = arrow.width > 0 ? arrow.width : 5;
-      const iconWidth = icon.width > 0 ? icon.width : 16;
-      const internalGap = layout.internalGap || 1;
+      const arrowWidth = arrow.width > 0 ? arrow.width : HEADER.FALLBACK_ARROW_WIDTH;
+      const iconWidth = icon.width > 0 ? icon.width : HEADER.FALLBACK_ICON_WIDTH;
+      const internalGap = layout.internalGap || HEADER.INTERNAL_GAP;
       const itemTotalWidth = arrowWidth + internalGap + iconWidth;
 
       if (currentX !== startX && currentX + itemTotalWidth > startX + maxW) {
@@ -164,7 +163,7 @@ export class Header extends Phaser.GameObjects.Container {
     const actualWidth = currentPage > 0 ? maxW : currentX - layout.itemGap;
     let offsetX = paddingX;
     if (align === "right") {
-      offsetX = ((runtimeData("system.core") as any)?.get()?.canvas?.width || 160) - paddingX - actualWidth;
+      offsetX = this.scene.scale.width - paddingX - actualWidth;
     }
 
     builtObjects.forEach((obj) => {
@@ -174,7 +173,7 @@ export class Header extends Phaser.GameObjects.Container {
 
   private buildStats(align: "left" | "right", layout: RegionLayout) {
     let currentX = 0;
-    const paddingX = layout.paddingX || 4;
+    const paddingX = layout.paddingX || HEADER.PADDING_X;
     const builtObjects: HeaderStatIcon[] = [];
 
     this.config.stats.forEach((statConfig) => {
@@ -196,7 +195,7 @@ export class Header extends Phaser.GameObjects.Container {
     const actualWidth = builtObjects.length > 0 ? currentX - layout.itemGap : 0;
     let offsetX = paddingX;
     if (align === "right") {
-      offsetX = ((runtimeData("system.core") as any)?.get()?.canvas?.width || 160) - paddingX - actualWidth;
+      offsetX = this.scene.scale.width - paddingX - actualWidth;
     }
 
     builtObjects.forEach((obj) => {
@@ -245,7 +244,7 @@ export class Header extends Phaser.GameObjects.Container {
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.idleTimer = setTimeout(() => {
       this.hide();
-    }, this.IDLE_TIMEOUT);
+    }, HEADER.IDLE_HIDE_MS);
   }
 
   public moveNext() {

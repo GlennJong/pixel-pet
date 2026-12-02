@@ -3,7 +3,6 @@ import {
   runtimeData,
   getRuntimeDataGroup,
   setRuntimeData,
-  ObservableValue,
 } from "@/game/runtimeData";
 import { getStaticData } from "@/game/staticData";
 import { ActionEffect } from "../elements/PetCharacter/types";
@@ -58,7 +57,6 @@ export class StatTracker<K extends KnownRuntimeDataKey> {
   private timer?: Phaser.Time.TimerEvent;
   private scene: Phaser.Scene;
   private conditionState;
-  private statState: ObservableValue<RuntimeDataValue<K>> | undefined;
   private storeKey: K;
   private statKey: string;
   private min: number;
@@ -77,7 +75,6 @@ export class StatTracker<K extends KnownRuntimeDataKey> {
     const parts = (storeKey as string).split(".");
     this.statKey = parts[parts.length - 1];
 
-    this.statState = runtimeData(storeKey);
     this.min = min ?? -Infinity;
     this.max = max ?? Infinity;
 
@@ -164,7 +161,10 @@ export class StatTracker<K extends KnownRuntimeDataKey> {
   };
 
   destroy() {
-    this.statState?.unwatchAll();
+    // Only this tracker's own watcher: the runtime value outlives the scene,
+    // and a watcher left on it would re-arm a timer on the next visit — the
+    // stat would then drift twice as fast.
+    this.conditionState?.unwatch(this.handleSetRule);
     if (this.timer) {
       this.timer.remove();
       this.timer = undefined;

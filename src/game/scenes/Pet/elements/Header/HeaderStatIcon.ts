@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { runtimeData } from "@/game/runtimeData";
 import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
-import { PET_HEADER_TEXT_STYLE } from "../../constants";
+import { HEADER, HEADER_STAT } from "../../layout";
 import { StatItemConfig } from "./types";
 
 const DEFAULT_VALUE = 0;
@@ -47,12 +47,12 @@ export class HeaderStatIcon extends Phaser.GameObjects.Container {
     // Text
     const text = scene.make
       .text({
-        x: x + 12,
-        y: y + 2,
-        style: PET_HEADER_TEXT_STYLE,
+        x: x + HEADER_STAT.TEXT_OFFSET_X,
+        y: y + HEADER_STAT.TEXT_OFFSET_Y,
+        style: HEADER_STAT.TEXT_STYLE,
       })
       .setOrigin(0);
-    text.setResolution(4);
+    text.setResolution(HEADER_STAT.TEXT_RESOLUTION);
     this.text = text;
     this.add(text);
     this.text.setText(this.value.toString());
@@ -104,8 +104,8 @@ export class HeaderStatIcon extends Phaser.GameObjects.Container {
 
   public getWidth(): number {
     if (this.config.showValue === false) {
-      return this.icon.width > 0 ? this.icon.width : 16;
+      return this.icon.width > 0 ? this.icon.width : HEADER.FALLBACK_ICON_WIDTH;
     }
-    return 12 + this.text.width;
+    return HEADER_STAT.TEXT_OFFSET_X + this.text.width;
   }
 }

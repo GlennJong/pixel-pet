@@ -6,18 +6,24 @@ import {
   getPetStaticDataKey,
   PET_STATIC_KEYS,
 } from "../constants";
-import { ActionDef, ActionConditionRule } from "../types";
+import { ActionDef, ActionConditionRule, AutoActionWhen } from "../types";
 import { resolveCharacter } from "../utils/stage";
+import { DEFAULT_QUEUE_MODE, QueueMode } from "@/game/gameConfig/types";
 
 interface AutoActionRule {
   action: string;
-  when: NonNullable<ActionDef["condition"]>;
+  when: AutoActionWhen;
+  queue?: QueueMode;
   parsedWhen?: Record<string, any>;
 }
 
+export type AutoActionTrigger = (action: string, queue: QueueMode) => void;
+
 /**
  * Watches the runtime values pet.autoActions names, and fires an action the
- * moment one rule matches (hp reaching 0 → die, say). Fires once per match.
+ * moment one rule matches (hp reaching 0 → die, say). Rules are tried in the
+ * order listed and the first that matches fires; it fires once, and again
+ * only after it has stopped matching.
  */
 export class AutoActionSystem {
   private autoWatchers: {
@@ -27,7 +33,7 @@ export class AutoActionSystem {
   private cache: Partial<Record<KnownRuntimeDataKey, unknown>> = {};
   private autoActions: AutoActionRule[] = [];
   private rawActions: Record<string, ActionDef> = {};
-  private onTrigger?: (action: ActionDef & { action: string }) => void;
+  private onTrigger?: AutoActionTrigger;
   private lastTriggeredAction: string | null = null; // Prevent repeated triggers
 
   private watcher?: ObservableValue<unknown>;
@@ -39,11 +45,11 @@ export class AutoActionSystem {
     if (config.watch && config.stages) {
       const watchKey = getPetRuntimeDataKey(config.watch);
       this.watcher = runtimeData(watchKey as KnownRuntimeDataKey);
-      this.watcher?.watch(() => {
-        this.reinit();
-      });
+      this.watcher?.watch(this.handleStageChange);
     }
   }
+
+  private handleStageChange = () => this.reinit();
 
   private setupActions() {
     this.rawActions = resolveCharacter().actions;
@@ -81,7 +87,7 @@ export class AutoActionSystem {
   public init({
     onTrigger,
   }: {
-    onTrigger?: (action: ActionDef & { action: string }) => void;
+    onTrigger?: AutoActionTrigger;
   }) {
     if (onTrigger) {
       this.onTrigger = onTrigger;
@@ -116,6 +122,15 @@ export class AutoActionSystem {
     };
   };
 
+  /**
+   * Check the rules against the state as it is now. Rules are otherwise only
+   * checked when a watched value changes, so state the pet starts in — a save
+   * with hp already 0 — would never fire one.
+   */
+  public evaluate() {
+    this.checkConditions();
+  }
+
   private checkConditions() {
     const matchRule = this.autoActions.find((a) => {
       const targetWhen = a.parsedWhen || a.when;
@@ -142,6 +157,8 @@ export class AutoActionSystem {
           switch (rule.op) {
             case "==":
               return val == rule.value;
+            case "!=":
+              return val != rule.value;
             case ">=":
               return numVal >= rule.numericValue;
             case "<=":
@@ -161,9 +178,8 @@ export class AutoActionSystem {
 
     if (matchRule) {
       if (this.lastTriggeredAction !== matchRule.action) {
-        const fullAction = this.rawActions[matchRule.action];
-        if (fullAction) {
-          this.onTrigger?.({ ...fullAction, action: matchRule.action });
+        if (this.rawActions[matchRule.action]) {
+          this.onTrigger?.(matchRule.action, matchRule.queue ?? DEFAULT_QUEUE_MODE);
         }
         this.lastTriggeredAction = matchRule.action;
       }
@@ -182,5 +198,6 @@ export class AutoActionSystem {
 
   destroy() {
     this.clearWatchers();
+    this.watcher?.unwatch(this.handleStageChange);
   }
 }

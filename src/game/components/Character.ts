@@ -53,6 +53,12 @@ export class Character extends Phaser.GameObjects.Container {
   private pendingResolves: Array<() => void> = [];
   private activeTimeouts: ReturnType<typeof setTimeout>[] = [];
 
+  /**
+   * Play one animation; resolves when it completes. A looping animation never
+   * completes, so it resolves at once (unless `time` bounds it) — callers that
+   * await a sequence rely on this never hanging. stopAllActions() resolves
+   * whatever is still pending.
+   */
   public async playAnimation(prefix: string, time?: number): Promise<void> {
     return new Promise((resolve) => {
       const animationName = `${this.atlasId}_${prefix}`;

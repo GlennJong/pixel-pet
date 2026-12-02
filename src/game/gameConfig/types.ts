@@ -48,9 +48,21 @@ export interface Redirect {
 
 export type ConditionsConfig = Record<string, { initial?: boolean; redirect?: Redirect; [stat: string]: unknown }>;
 
+/**
+ * How a fired auto action enters the task queue. Absent: `replace`.
+ *
+ *   replace  interrupt what is playing, drop everything waiting, run it now
+ *   next     run it after what is playing, ahead of everything waiting
+ *   append   run it after everything waiting
+ */
+export const QUEUE_MODES = ['replace', 'next', 'append'] as const;
+export type QueueMode = (typeof QUEUE_MODES)[number];
+export const DEFAULT_QUEUE_MODE: QueueMode = 'replace';
+
 export interface AutoActionEntry {
   action: string;
   when: Record<string, { op: string; value: unknown }>;
+  queue?: QueueMode;
 }
 
 export interface CommandEntry {
