@@ -13,6 +13,7 @@ import { DEPTH } from "../../layout";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import {
   getPetRuntimeDataKey,
+  PET_CORE_RUNTIME_KEYS,
   PET_STATIC_KEYS,
   PET_IDLE_POLL_INTERVAL,
 } from "../../constants";
@@ -35,6 +36,7 @@ export class PetCharacter extends Character {
   private direction: PetCharacterDirection = "left";
   private isInterrupted: boolean = false;
   private watchState?: ObservableValue<number>;
+  private conditionState?: ObservableValue<string>;
   private settings: CharacterSettings;
 
   public activities: Record<string, ActionDef>;
@@ -67,6 +69,15 @@ export class PetCharacter extends Character {
     // define moving limitation
     this.spaceEdge = this.settings.defaultPosition.edge;
 
+    // The idle pose is a state branch of the condition: when the condition
+    // changes while idling (the debug panel, a mini-game), re-pick the pose
+    // now rather than on the next idle tick. Mid-action it waits; the action
+    // returns to idle with the new condition.
+    this.conditionState = runtimeData(
+      PET_CORE_RUNTIME_KEYS.CONDITION as KnownRuntimeDataKey,
+    ) as ObservableValue<string> | undefined;
+    this.conditionState?.watch(this.handleConditionChange);
+
     // A staged character follows its watched value (see utils/stage).
     if (config.watch && config.stages) {
       const watchKey = getPetRuntimeDataKey(config.watch);
@@ -80,6 +91,7 @@ export class PetCharacter extends Character {
   }
 
   private handleWatchedChange = (value: number) => this.handleCharacterUpgrade(value);
+  private handleConditionChange = () => this.handleDefaultIdleAction();
 
   /** Switch to the stage for `value`: its atlas, animations and actions. */
   private handleCharacterUpgrade(value: number) {
@@ -182,19 +194,24 @@ export class PetCharacter extends Character {
   }
 
   /**
-   * Play an action's performance. True when it played to its end (or there
-   * was nothing to play), false when it was interrupted.
+   * Play an action's performance. `onStart` runs once its state branch is
+   * chosen, as it begins — or straight away when there is nothing to play.
+   * True when it played to its end (or there was nothing to play), false when
+   * it was interrupted.
    */
-  public async runFunctionalAction(actionKey: string): Promise<boolean> {
-    if (this._state !== PetState.IDLE) return true;
-
-    const action = this.activities?.[actionKey];
-    if (!action) return true;
-
-    const currentAnimationSet = resolveStateBranch(action.animationSet);
-    if (!currentAnimationSet) return true;
+  public async runFunctionalAction(
+    actionKey: string,
+    onStart: () => void = () => {},
+  ): Promise<boolean> {
+    const action = this._state === PetState.IDLE ? this.activities?.[actionKey] : undefined;
+    const currentAnimationSet = resolveStateBranch(action?.animationSet);
+    if (!currentAnimationSet) {
+      onStart();
+      return true;
+    }
 
     this._state = PetState.ACTING;
+    onStart();
     await this.playAnimationSet(currentAnimationSet);
     if (this.isInterrupted) return false;
     this._state = PetState.IDLE;
@@ -216,9 +233,8 @@ export class PetCharacter extends Character {
 
   /**
    * Wait until the pet is free (idling, not mid-move or mid-action), then play
-   * the action. Resolves when the performance ends — so whoever awaits it
-   * (the ActionRunner) applies the effect and says the line afterwards, not
-   * while the animation is still on screen.
+   * the action, calling `onStart` as it begins (the ActionRunner applies the
+   * effect and starts the line there). Resolves when the performance ends.
    *
    * This can be awaited only because no part ever waits forever: a looping
    * animation (repeat -1) never completes, so Character.playAnimation
@@ -227,7 +243,10 @@ export class PetCharacter extends Character {
    * keep moving until something ends it (sleep) has no way to be expressed
    * yet.
    */
-  public async runFunctionalActionAsync(action: string): Promise<boolean> {
+  public async runFunctionalActionAsync(
+    action: string,
+    onStart: () => void = () => {},
+  ): Promise<boolean> {
     await new Promise<void>((resolve) => {
       const timer = this.scene.time.addEvent({
         delay: PET_IDLE_POLL_INTERVAL,
@@ -240,7 +259,7 @@ export class PetCharacter extends Character {
         },
       });
     });
-    return this.runFunctionalAction(action);
+    return this.runFunctionalAction(action, onStart);
   }
 
   public interrupt() {
@@ -266,6 +285,7 @@ export class PetCharacter extends Character {
 
   public destroy() {
     this.watchState?.unwatch(this.handleWatchedChange);
+    this.conditionState?.unwatch(this.handleConditionChange);
     if (this.autoActionTimer) {
       this.autoActionTimer.remove();
       this.autoActionTimer = undefined;

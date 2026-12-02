@@ -68,8 +68,8 @@ export class HomeScreen extends Phaser.Events.EventEmitter implements ActionStag
 
   // ── ActionStage ────────────────────────────────────────────────────────────
 
-  play(action: string) {
-    return this.character.runFunctionalActionAsync(action);
+  play(action: string, onStart: () => void) {
+    return this.character.runFunctionalActionAsync(action, onStart);
   }
 
   say(dialogues: DialogItem[], replacement: Record<string, string | number>) {
