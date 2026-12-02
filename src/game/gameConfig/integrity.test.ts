@@ -16,7 +16,7 @@ const violations = checkGameConfig(shipped, atlas);
 
 const RULES: IntegrityRule[] = [
   'atlas-registered', 'animation-exists', 'portrait-exists', 'idle-fallback',
-  'branches-complete', 'condition-presentation', 'redirect-target', 'redirect-exit',
+  'branches-complete', 'condition-presentation', 'condition-initial', 'redirect-target', 'redirect-exit',
   'redirect-header', 'script-exists', 'placeholder', 'effect-refs', 'auto-action-refs',
   'command-refs', 'action-triggered', 'header-menu', 'header-stats', 'header-chrome',
   'room-stages', 'room-art', 'dialogue-frame',
@@ -45,6 +45,8 @@ describe('each rule fires when broken', () => {
     ['idle-fallback', (f) => { f.character.settings.idlePrefix = 'nope'; }],
     ['branches-complete', (f) => { delete f.character.actions.work.animationSet['condition:death']; }],
     ['condition-presentation', (f) => { f.character.actions.eat.animationSet['condition:death'] = ['drink']; }],
+    ['condition-initial', (f) => { delete f.conditions.normal.initial; }],
+    ['condition-initial', (f) => { f.conditions.sleep.initial = true; }],
     ['redirect-target', (f) => { f.conditions.death.redirect!.to = 'nope'; }],
     ['redirect-exit', (f) => { f.conditions.death.redirect!.except = ['eat']; }],
     ['redirect-header', (f) => { f.header.menu[0].action['condition:death'] = 'eat'; }],

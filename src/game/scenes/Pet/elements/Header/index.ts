@@ -2,7 +2,7 @@ import Phaser from "phaser";
 
 // elements
 import { getStaticData } from "@/game/staticData";
-import { getValueFromColonRuntimeData } from "@/game/runtimeData/helper";
+import { resolveStateBranch } from "../../utils/stateBranch";
 import { PET_HEADER_HEIGHT, PET_STATIC_KEYS } from "@/game/scenes/Pet/constants";
 import { runtimeData } from "@/game/runtimeData";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
@@ -262,11 +262,10 @@ export class Header extends Phaser.GameObjects.Container {
     this.handleUpdateSelector();
   }
 
-  public select() {
+  /** The action the focused entry stands for in the pet's current state. */
+  public select(): string | undefined {
     this.wakeUp();
-    const { action } = this.config.menu[this.current];
-    const currentAction = getValueFromColonRuntimeData(action);
-    return currentAction;
+    return resolveStateBranch(this.config.menu[this.current].action);
   }
 
   update() {

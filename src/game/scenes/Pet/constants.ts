@@ -16,10 +16,8 @@ export const PET_CHARACTER_DIALOGUE_TYPING_DELAY = 50;
 
 export const PET_NAMESPACE = "pet" as const;
 
+/** Runtime keys the engine owns. Stats are config-defined, not listed here. */
 export const PET_CORE_RUNTIME_KEYS = {
-  HP: `${PET_NAMESPACE}.hp`,
-  COIN: `${PET_NAMESPACE}.coin`,
-  LEVEL: `${PET_NAMESPACE}.level`,
   CONDITION: `${PET_NAMESPACE}.condition`,
   TASK_QUEUE: `${PET_NAMESPACE}.taskQueue`,
 } as const;

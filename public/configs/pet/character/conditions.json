@@ -1,5 +1,6 @@
 {
   "normal": {
+    "initial": true,
     "hp": {
       "method": "sub",
       "value": 1,

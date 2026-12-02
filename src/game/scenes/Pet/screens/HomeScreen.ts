@@ -17,7 +17,8 @@ import { DialogItem } from "../types";
  * Left/Right move along the menu, Space picks, E opens the editor.
  *
  * Events emitted:
- *   'select' (action: string) – a menu entry was picked
+ *   'select' (action: string | undefined) – a menu entry was picked; undefined
+ *                                          when it has no action in this state
  *   'open-editor'             – E
  */
 export class HomeScreen extends Phaser.Events.EventEmitter implements ActionStage {

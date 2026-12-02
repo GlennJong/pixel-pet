@@ -46,7 +46,7 @@ export interface Redirect {
   except?: string[];
 }
 
-export type ConditionsConfig = Record<string, { redirect?: Redirect; [stat: string]: unknown }>;
+export type ConditionsConfig = Record<string, { initial?: boolean; redirect?: Redirect; [stat: string]: unknown }>;
 
 export interface AutoActionEntry {
   action: string;

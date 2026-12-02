@@ -18,7 +18,6 @@ import {
 } from "./systems";
 import { Task } from "./types";
 import { StatItem } from "./types/common";
-import { PetStats } from "./types/runtime";
 import {
   getPetRuntimeDataKey,
   PET_STATIC_KEYS,
@@ -47,7 +46,6 @@ export default class PetScene extends Scene {
   private screen?: HomeScreen;
 
   private stats?: StatSystem;
-  private condition?: ConditionSystem;
   private taskQueue?: TaskQueue;
   private autoActions?: AutoActionSystem;
   private runner?: ActionRunner;
@@ -59,12 +57,14 @@ export default class PetScene extends Scene {
   }
 
   create() {
-    this.initDomainData();
+    this.initStats();
+    // Before the screen: the character picks its first animation by condition.
+    const condition = new ConditionSystem();
 
     setRuntimeData("global.is_paused", true);
 
     this.screen = new HomeScreen(this);
-    this.initSystems(this.screen);
+    this.initSystems(this.screen, condition);
     this.screen.on("select", this.handleSelect);
     this.screen.on("open-editor", this.handleOpenEditor);
 
@@ -73,35 +73,23 @@ export default class PetScene extends Scene {
     this.events.on("shutdown", this.shutdown, this);
   }
 
-  private initDomainData() {
+  /**
+   * Start every stat in pet.stats at its configured value. The condition and
+   * the task queue are not stats: their systems start them.
+   */
+  private initStats() {
     const stats = getStaticData<StatItem[]>(PET_STATIC_KEYS.STATS) || [];
-
-    const defaultStats: Partial<PetStats> = {
-      condition: "normal",
-      taskQueue: [] as Task[],
-    };
-
-    stats.forEach(({ id, value }) => {
-      if (id === "taskQueue") {
-        defaultStats[id] = Array.isArray(value) ? value : [];
-      } else {
-        defaultStats[id] = value;
-      }
-    });
-
-    // Init runtime data
-    for (const [id, value] of Object.entries(defaultStats)) {
-      initRuntimeData(getPetRuntimeDataKey(id) as KnownRuntimeDataKey, value as any);
+    for (const { id, value } of stats) {
+      initRuntimeData(getPetRuntimeDataKey(id) as KnownRuntimeDataKey, value);
     }
   }
 
-  private initSystems(screen: HomeScreen) {
+  private initSystems(screen: HomeScreen, condition: ConditionSystem) {
     this.stats = new StatSystem(this);
-    this.condition = new ConditionSystem();
 
     this.runner = new ActionRunner({
       stage: screen,
-      condition: this.condition,
+      condition,
       stats: this.stats,
       onMove: (target, params) => {
         setRuntimeData("global.transmit", params);
@@ -133,7 +121,8 @@ export default class PetScene extends Scene {
     setRuntimeData("global.is_paused", false);
   }
 
-  private handleSelect = (actionName: string) => {
+  private handleSelect = (actionName: string | undefined) => {
+    if (!actionName) return;
     const task = this.resolveActionTask(actionName);
     if (task) {
       this.taskQueue?.addTask(task);
@@ -165,15 +154,6 @@ export default class PetScene extends Scene {
     this.taskQueue?.clearQueue();
     this.screen?.interrupt();
     this.taskQueue?.addEmergentTask(task);
-  }
-
-  async handleUpgrade(
-    taskQueue: TaskQueue,
-    params: Record<string, string | number>,
-  ) {
-    if (!this.isPetReady) return false;
-    taskQueue?.addTask({ action: "buy", user: "system", params });
-    return true;
   }
 
   update() {

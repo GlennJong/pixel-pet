@@ -21,6 +21,7 @@ export type IntegrityRule =
   | 'idle-fallback'
   | 'branches-complete'
   | 'condition-presentation'
+  | 'condition-initial'
   | 'redirect-target'
   | 'redirect-exit'
   | 'redirect-header'
@@ -114,6 +115,10 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
       }
     }
   }
+
+  // ── the condition the pet starts in ──────────────────────────────────────
+  const initial = conditionNames.filter((name) => conditions[name].initial === true);
+  if (initial.length !== 1) fail('condition-initial', `${initial.length} conditions marked initial`);
 
   // ── condition redirects ──────────────────────────────────────────────────
   for (const [condition, def] of Object.entries(conditions)) {

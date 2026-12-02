@@ -8,7 +8,7 @@ import { Character } from "@/game/components/Character";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 import { selectFromPriority } from "@/game/utils/selectFromPriority";
 import { getStaticData } from "@/game/staticData";
-import { getValueFromColonRuntimeData } from "@/game/runtimeData/helper";
+import { resolveStateBranch } from "../../utils/stateBranch";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import {
   getPetRuntimeDataKey,
@@ -133,17 +133,8 @@ export class PetCharacter extends Character {
     const defaultKey = `${this.settings.idlePrefix}-${this.direction}`;
     const actionConfig = this.idleActions[defaultKey];
 
-    if (actionConfig) {
-      const currentAnimation = getValueFromColonRuntimeData(
-        actionConfig.animationSet,
-      );
-      const firstAnim = Array.isArray(currentAnimation)
-        ? currentAnimation[0]
-        : currentAnimation;
-      this.playAnimation(firstAnim);
-    } else {
-      this.playAnimation(defaultKey);
-    }
+    const firstAnim = resolveStateBranch(actionConfig?.animationSet)?.[0];
+    this.playAnimation(firstAnim ?? defaultKey);
   }
 
   private async handleAutomaticAction() {
@@ -151,16 +142,12 @@ export class PetCharacter extends Character {
 
     // Idle
     const currentAction = selectFromPriority<IdleActionDef>(this.idleActions);
-    const currentAnimation = getValueFromColonRuntimeData(
-      currentAction.animationSet,
-    );
+    const currentAnimation = resolveStateBranch(currentAction.animationSet);
+    if (!currentAnimation) return;
 
     this.direction = currentAction.direction as PetCharacterDirection;
 
-    let isMoving = false;
-    if (currentAction.isMoving) {
-      isMoving = getValueFromColonRuntimeData(currentAction.isMoving);
-    }
+    const isMoving = resolveStateBranch(currentAction.isMoving) ?? false;
 
     if (isMoving) {
       this.handleMoveDirection(currentAnimation);
@@ -229,7 +216,8 @@ export class PetCharacter extends Character {
 
     const { animationSet } = action;
 
-    const currentAnimationSet = getValueFromColonRuntimeData(animationSet);
+    const currentAnimationSet = resolveStateBranch(animationSet);
+    if (!currentAnimationSet) return;
 
     this._state = PetState.ACTING;
     await this.playAnimationSet(currentAnimationSet);

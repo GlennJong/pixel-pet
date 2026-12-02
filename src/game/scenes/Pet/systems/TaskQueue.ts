@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 
 import {
+  initRuntimeData,
   runtimeData,
   setRuntimeData,
   ObservableValue,
@@ -20,6 +21,8 @@ const generateTaskId = () => Date.now().toString(36) + Math.random().toString(36
  * The actions waiting to run, in pet.taskQueue. Takes tasks from the menu,
  * from auto actions, and from external messages (global.messageQueue mapped
  * through the commands config), and hands them out one at a time with retries.
+ *
+ * Owns `pet.taskQueue`: the queue is engine state, not a stat.
  */
 export class TaskQueue {
   private taskQueueState?: ObservableValue<Task[]>;
@@ -36,7 +39,7 @@ export class TaskQueue {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    this.taskQueueState = runtimeData("pet.taskQueue");
+    this.taskQueueState = initRuntimeData("pet.taskQueue", []);
   }
 
   init({
