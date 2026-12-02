@@ -15,7 +15,7 @@ const shipped = loadShippedConfig();
 const violations = checkGameConfig(shipped, atlas);
 
 const RULES: IntegrityRule[] = [
-  'atlas-registered', 'animation-exists', 'portrait-exists', 'idle-fallback',
+  'atlas-registered', 'animation-exists', 'animation-playback', 'portrait-exists', 'idle-fallback',
   'branches-complete', 'condition-presentation', 'condition-initial', 'redirect-target', 'redirect-exit',
   'redirect-header', 'script-exists', 'placeholder', 'effect-refs', 'auto-action-refs',
   'command-refs', 'action-triggered', 'header-menu', 'header-stats', 'header-chrome',
@@ -66,5 +66,22 @@ describe('each rule fires when broken', () => {
     ['atlas-registered', (f) => { f.character.atlasId = 'nope'; }],
   ])('%s', (rule, mutate) => {
     expect(broken(mutate)).toContain(rule);
+  });
+});
+
+describe('animation-playback reads repeat from the atlas', () => {
+  const withRepeat = (atlasId: string, prefix: string, repeat: number) => (id: string) => {
+    const a = atlas(id);
+    if (!a || id !== atlasId) return a;
+    return { ...a, repeats: new Map([...a.repeats, [prefix, repeat]]) };
+  };
+  const rules = (lookup: typeof atlas) => checkGameConfig(shipped, lookup).map((v) => v.rule);
+
+  it('fires when a character animation loops', () => {
+    expect(rules(withRepeat(shipped.character.atlasId, 'drink', -1))).toContain('animation-playback');
+  });
+
+  it('fires when room scenery does not loop', () => {
+    expect(rules(withRepeat(shipped.room.atlasId, shipped.room.stages[0].background, 0))).toContain('animation-playback');
   });
 });

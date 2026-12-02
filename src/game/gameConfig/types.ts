@@ -115,6 +115,8 @@ export interface GameConfigFiles {
 export interface AtlasIndex {
   prefixes: ReadonlySet<string>;
   frames: ReadonlySet<string>;
+  /** Each animation's `repeat` (-1 loops), by prefix. */
+  repeats: ReadonlyMap<string, number>;
 }
 
 /** Resolve an atlasId; undefined means "not registered". */

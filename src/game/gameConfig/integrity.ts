@@ -18,6 +18,7 @@ export const EXTERNAL_STATE_KEYS = ['win'];
 export type IntegrityRule =
   | 'atlas-registered'
   | 'animation-exists'
+  | 'animation-playback'
   | 'portrait-exists'
   | 'idle-fallback'
   | 'branches-complete'
@@ -92,6 +93,16 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
       for (const s of (def.dialogues ?? []).flatMap((d) => d.sentences)) {
         if (s.portrait && !a.prefixes.has(s.portrait)) fail('portrait-exists', `${atlasId}: ${name} → ${s.portrait}`);
       }
+    }
+  }
+
+  // A character animation is a step of a performance: the pet waits for it
+  // to end before the next step, the line, the next task. A loop never ends
+  // (playAnimation skips it at once), so it would show for no time at all;
+  // anything that should keep going is a state branch the idle replays.
+  for (const atlasId of characterAtlases) {
+    for (const [p, repeat] of atlas(atlasId)?.repeats ?? []) {
+      if (repeat < 0) fail('animation-playback', `${atlasId}: ${p} loops; a character animation must end`);
     }
   }
 
@@ -222,6 +233,9 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     for (const s of room.stages) {
       for (const p of [s.background, s.back, s.front, ...(s.extras ?? []).map((x) => x.animation)]) {
         if (!r.prefixes.has(p)) fail('room-art', `stage ${s.value}: ${p}`);
+        // The room is scenery: placed once and left showing until the stage
+        // changes, so it must loop — a finite one stops on its last frame.
+        else if (r.repeats.get(p) !== -1) fail('animation-playback', `${room.atlasId}: ${p} must loop`);
       }
     }
   }

@@ -42,9 +42,10 @@ export function shippedAtlases(): AtlasLookup {
     if (cache.has(atlasId)) return cache.get(atlasId);
     const entry = atlases.find((a) => a.atlasId === atlasId);
     if (!entry) return undefined;
-    const animations: { prefix: string }[] = entry.animations ? readPublicJson(entry.animations) : [];
+    const animations: { prefix: string; repeat: number }[] = entry.animations ? readPublicJson(entry.animations) : [];
     const index = {
       prefixes: new Set(animations.map((a) => a.prefix)),
+      repeats: new Map(animations.map((a) => [a.prefix, a.repeat])),
       frames: new Set(frameNames(readPublicJson(entry.json))),
     };
     cache.set(atlasId, index);
