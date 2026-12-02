@@ -120,6 +120,6 @@ export const CATALOG: CatalogGroup[] = [
  * Actions the basic editor deliberately leaves out. Listed, not just absent,
  * so a new action in core.json has to be placed somewhere on purpose.
  */
-export const HIDDEN_ACTIONS = ['reward', 'lose'];
+export const HIDDEN_ACTIONS: string[] = [];
 
 export const catalogActions = () => CATALOG.flatMap((g) => g.items.flatMap((i) => i.actions));

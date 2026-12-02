@@ -273,42 +273,6 @@ const ConfigEditor = ({ onChange }: { onChange: () => void }): JSX.Element => {
         }}
       />
       <JsonEditor
-        title="自動動作：戰鬥獲勝"
-        wording={actionsWording}
-        hide={[
-          "animationSet",
-          "action",
-          "user",
-          "portrait",
-          "auto",
-          "condition",
-        ]}
-        value={config.pet.character.actions.reward}
-        template={templates}
-        onChange={(data) => {
-          config.pet.character.actions.reward = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
-        title="自動動作：戰鬥失敗"
-        wording={actionsWording}
-        hide={[
-          "animationSet",
-          "action",
-          "user",
-          "portrait",
-          "auto",
-          "condition",
-        ]}
-        value={config.pet.character.actions.lose}
-        template={templates}
-        onChange={(data) => {
-          config.pet.character.actions.lose = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
         title="購買：Lv1"
         wording={actionsWording}
         hide={[

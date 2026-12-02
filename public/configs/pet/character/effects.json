@@ -40,32 +40,6 @@
     }
   },
   {
-    "action": "reward",
-    "effect": {
-      "coin": {
-        "method": "add",
-        "value": 50
-      },
-      "win": {
-        "method": "set",
-        "value": 0
-      }
-    }
-  },
-  {
-    "action": "lose",
-    "effect": {
-      "coin": {
-        "method": "sub",
-        "value": 20
-      },
-      "win": {
-        "method": "set",
-        "value": 0
-      }
-    }
-  },
-  {
     "action": "die",
     "effect": {
       "coin": {

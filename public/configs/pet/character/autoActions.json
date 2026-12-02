@@ -1,23 +1,5 @@
 [
   {
-    "action": "reward",
-    "when": {
-      "win": {
-        "op": "==",
-        "value": 1
-      }
-    }
-  },
-  {
-    "action": "lose",
-    "when": {
-      "win": {
-        "op": "==",
-        "value": -1
-      }
-    }
-  },
-  {
     "action": "die",
     "when": {
       "hp": {

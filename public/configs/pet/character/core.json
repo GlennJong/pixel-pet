@@ -1,17 +1,20 @@
 {
   "id": "character",
   "atlasId": "pet_character_afk",
-  "settings": { 
-    "width": 32, 
-    "height": 32, 
-    "idlePrefix": "stand", 
-    "autoActionDuration": 3000, 
-    "moveDistance": 24, 
-    "defaultPosition": { 
-      "x": 60, 
-      "y": 68, 
-      "edge": { "from": 20, "to": 140 } 
-    } 
+  "settings": {
+    "width": 32,
+    "height": 32,
+    "idlePrefix": "stand",
+    "autoActionDuration": 3000,
+    "moveDistance": 24,
+    "defaultPosition": {
+      "x": 60,
+      "y": 68,
+      "edge": {
+        "from": 20,
+        "to": 140
+      }
+    }
   },
   "watch": "level",
   "variants": [
@@ -291,70 +294,6 @@
             {
               "portrait": "face-normal",
               "scriptId": "action.wake"
-            }
-          ],
-          "priority": 2
-        }
-      ]
-    },
-    "reward": {
-      "animationSet": {
-        "default": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:normal": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:sleep": [
-          "wake-up",
-          "idle-left",
-          "idle-right",
-          "lay-down"
-        ],
-        "condition:death": [
-          "egg"
-        ]
-      },
-      "dialogues": [
-        {
-          "sentences": [
-            {
-              "portrait": "face-normal",
-              "scriptId": "action.reward"
-            }
-          ],
-          "priority": 2
-        }
-      ]
-    },
-    "lose": {
-      "animationSet": {
-        "default": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:normal": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:sleep": [
-          "wake-up",
-          "idle-left",
-          "idle-right",
-          "lay-down"
-        ],
-        "condition:death": [
-          "egg"
-        ]
-      },
-      "dialogues": [
-        {
-          "sentences": [
-            {
-              "portrait": "face-sad",
-              "scriptId": "action.lose"
             }
           ],
           "priority": 2

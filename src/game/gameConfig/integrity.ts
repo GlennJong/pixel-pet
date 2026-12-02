@@ -12,9 +12,6 @@ import { branchKey, conditionChangers, expectedConditionCells, Section } from '.
  * as what we ship.
  */
 
-/** Runtime keys written by something outside these files (a mini-game, for `win`). */
-export const EXTERNAL_STATE_KEYS = ['win'];
-
 export type IntegrityRule =
   | 'atlas-registered'
   | 'animation-exists'
@@ -66,7 +63,7 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
 
   const conditionNames = Object.keys(conditions);
   const statIds = stats.map((s) => s.id);
-  const stateKeys = new Set([...statIds, 'condition', ...EXTERNAL_STATE_KEYS]);
+  const stateKeys = new Set([...statIds, 'condition']);
   const branches = ['default', ...conditionNames.map(branchKey)];
 
   const idle = Object.entries(character.idleActions);

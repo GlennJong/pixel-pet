@@ -81,10 +81,7 @@ export const petSceneWording = {
   dialog: "對話",
   frame: "frame",
   text: "對話文字",
-  start: "戰鬥開始",
-  finish: "戰鬥結束",
   buy: "買東西（自動觸發）",
-  lose: "戰鬥結束：敗北",
 };
 
 export const templates = {
