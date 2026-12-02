@@ -1,4 +1,4 @@
-import { ActionEffect, DialogItem } from "../elements/PetCharacter/types";
+import { DialogItem } from "../elements/PetCharacter/types";
 
 type UserParams = { user?: string };
 type AwardParams = { coin?: number };
@@ -14,7 +14,6 @@ export type Task = {
   user: string;
   action: string;
   params?: UserParams & AwardParams & { [key: string]: string | number };
-  effect?: Partial<Record<string, ActionEffect>>;
   dialogues?: DialogItem[];
   move?: string;
   callback?: () => void;

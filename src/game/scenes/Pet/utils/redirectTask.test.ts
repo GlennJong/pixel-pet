@@ -7,7 +7,6 @@ import type { Task } from '../types/task';
 const actions: ActionMap = {
   drink: {
     animationSet: { default: ['drink'] },
-    effect: { hp: { method: 'add', value: 10 } },
     dialogues: [{ priority: 2, sentences: [{ portrait: 'face-normal', scriptId: 'action.drink' }] }],
   },
   lock: {
@@ -40,7 +39,6 @@ describe('redirectTask', () => {
     const out = redirectTask({ ...chatDrink(), callback }, death, actions);
     expect(out.action).toBe('lock');
     expect(out.dialogues).toBe(actions.lock.dialogues);
-    expect(out.effect).toBeUndefined(); // no hp +10 for a dead pet
     expect(out).toMatchObject({ id: 't1', user: 'viewer', params: { coin: 3 } });
     expect(out.callback).toBe(callback);
   });

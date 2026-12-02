@@ -46,8 +46,7 @@ export interface HeaderConfig {
     /**
      * Atlas holding the nineslice frame. Defaults to this element's own
      * `atlasId`; name a shared frame atlas here to keep the element's atlas a
-     * pure set of animations, which is what makes it editable (see D7/D10 in
-     * docs/SpriteEditor Scope.md).
+     * pure set of animations, which is what makes it editable.
      */
     atlasId?: string;
     textureFrame: string;

@@ -9,7 +9,7 @@ import type { ConditionDef } from "../types/conditions";
  * pet was fine may only reach the front after it has died.
  *
  * A redirected task takes everything that describes *what happens* from the
- * target action — dialogue, effect, scene move — and keeps only who asked and
+ * target action — dialogue, scene move — and keeps only who asked and
  * how to report back. Chat tasks arrive with the original action's dialogue
  * already spread in, so renaming the action alone would play `lock` while
  * saying the drink line.
@@ -33,7 +33,6 @@ export function redirectTask(
     params: task.params,
     callback: task.callback,
     action: redirect.to,
-    effect: target.effect,
     dialogues: target.dialogues,
     move: target.move,
   };

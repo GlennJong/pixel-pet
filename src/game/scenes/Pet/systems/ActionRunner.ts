@@ -1,7 +1,7 @@
 import { getStaticData } from "@/game/staticData";
 import { ActionEffect, DialogItem, Task } from "../types";
 import { PET_STATIC_KEYS } from "../constants";
-import { getCharacterActionsConfig } from "../utils/resolveActions";
+import { resolveCharacter } from "../utils/stage";
 import { redirectTask } from "../utils/redirectTask";
 import type { ConditionSystem } from "./ConditionSystem";
 import type { StatSystem } from "./StatSystem";
@@ -53,10 +53,10 @@ export class ActionRunner {
     const task = redirectTask(
       queued,
       condition.getConfig(),
-      getCharacterActionsConfig(),
+      resolveCharacter().actions,
     );
     const { action, user, params, dialogues, move } = task;
-    const effect = task.effect || configuredEffect(action);
+    const effect = configuredEffect(action);
 
     try {
       await stage.play(action);
@@ -76,7 +76,7 @@ export class ActionRunner {
   }
 }
 
-/** The effect pet.effects lists for an action that carries none of its own. */
+/** The effect pet.effects lists for an action — the only place effects are defined. */
 function configuredEffect(action: string): Effect | undefined {
   const effectsConfig = getStaticData(PET_STATIC_KEYS.EFFECTS) || [];
   return effectsConfig.find((e: any) => e.action === action)?.effect;

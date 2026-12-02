@@ -1,16 +1,13 @@
 import { getStaticData } from "@/game/staticData";
-import {
-  runtimeData,
-  getRuntimeDataGroup,
-  ObservableValue,
-} from "@/game/runtimeData";
+import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
 import {
   getPetRuntimeDataKey,
   getPetStaticDataKey,
   PET_STATIC_KEYS,
 } from "../constants";
-import { ActionDef, ActionConditionRule, CharacterStageItem } from "../types";
+import { ActionDef, ActionConditionRule } from "../types";
+import { resolveCharacter } from "../utils/stage";
 
 interface AutoActionRule {
   action: string;
@@ -49,20 +46,9 @@ export class AutoActionSystem {
   }
 
   private setupActions() {
-    // 1. Fetch character config for raw actions
-    const config = getStaticData(PET_STATIC_KEYS.CHARACTER);
-    if (config.watch && config.stages) {
-      const watchKey = getPetRuntimeDataKey(config.watch);
-      const level = getRuntimeDataGroup(watchKey) || 0;
-      const current =
-        config.stages.find((l: CharacterStageItem) => l.value === level) ||
-        config.stages[0];
-      this.rawActions = { ...(config.actions || {}), ...(current?.actions || {}) };
-    } else {
-      this.rawActions = config.actions || {};
-    }
+    this.rawActions = resolveCharacter().actions;
 
-    // 2. Fetch auto_actions
+    // The rules, in priority order: the first that matches fires.
     const autoActionsKey = getPetStaticDataKey("autoActions");
     const rawAutoActions: AutoActionRule[] = getStaticData(autoActionsKey) || [];
 

@@ -3,7 +3,7 @@ import Phaser from "phaser";
 // elements
 import { getStaticData } from "@/game/staticData";
 import { resolveStateBranch } from "../../utils/stateBranch";
-import { PET_HEADER_HEIGHT, PET_STATIC_KEYS } from "@/game/scenes/Pet/constants";
+import { getPetRuntimeDataKey, PET_HEADER_HEIGHT, PET_STATIC_KEYS } from "@/game/scenes/Pet/constants";
 import { runtimeData } from "@/game/runtimeData";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 
@@ -181,7 +181,7 @@ export class Header extends Phaser.GameObjects.Container {
       const icon = new HeaderStatIcon(this.scene, {
         x: currentX,
         y: layout.y,
-        key: `pet.${statConfig.stat}`,
+        key: getPetRuntimeDataKey(statConfig.stat),
         config: statConfig,
         atlasId: this.config.atlasId,
       });

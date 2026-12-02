@@ -33,7 +33,7 @@ export interface AtlasEntry {
   /**
    * What to call this atlas in the editor's pick list. Pure metadata — never an
    * identifier. The atlasId is what every saved reference points at, so a
-   * rename must not be able to reach it (see D8 in docs/SpriteEditor Scope.md).
+   * rename must not be able to reach it.
    * Absent falls back to the atlasId.
    */
   displayName?: string;

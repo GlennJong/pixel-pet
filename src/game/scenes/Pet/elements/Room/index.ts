@@ -2,7 +2,8 @@ import { getStaticData } from "@/game/staticData";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import { getPetRuntimeDataKey, PET_STATIC_KEYS } from "../../constants";
 import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
-import { RoomExtraItem } from "./types";
+import { RoomExtraItem, RoomStageItem } from "./types";
+import { findStage } from "../../utils/stage";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 
 const DEFAULT_SPRITE = { key: "", frame: "" };
@@ -19,7 +20,6 @@ export class Room {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    // this.watchState = runtimeData(`pet.condition`);
     this.config = getStaticData(PET_STATIC_KEYS.ROOM);
   }
 
@@ -67,8 +67,7 @@ export class Room {
   private handleRenderRoomByWatchedState = (value: number) => {
     if (!this.config || !this.config.stages) return;
 
-    const { stages } = this.config;
-    const current = stages[value];
+    const current = findStage<RoomStageItem>(this.config.stages, value);
     if (!current) return;
 
     const { background, back, front, extras } = current;

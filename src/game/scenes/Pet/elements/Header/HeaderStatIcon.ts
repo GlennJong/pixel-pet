@@ -81,13 +81,6 @@ export class HeaderStatIcon extends Phaser.GameObjects.Container {
     this.targetValue = value;
   };
 
-  public addValue(value: number) {
-    const sum = this.value + value;
-    const resultValue = sum <= 0 ? 0 : sum;
-
-    this.targetValue = resultValue;
-  }
-
   public update() {
     if (typeof this.targetValue === "undefined") return;
 

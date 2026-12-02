@@ -33,8 +33,6 @@ export interface ActionConditionRule {
 export interface ActionDef {
   action?: string;
   animationSet: Record<string, string[]>;
-  user?: string;
-  effect?: Partial<Record<string, ActionEffect>>;
   dialogues?: DialogItem[];
   move?: string;
   auto?: boolean;

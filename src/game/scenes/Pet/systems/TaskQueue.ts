@@ -11,7 +11,7 @@ import { filterFromMatchList } from "@/game/utils/filterFromMatchList";
 import { Message, CommandMap, Task } from "../types";
 
 import { getStaticData } from "@/game/staticData";
-import { getCharacterActionsConfig } from "../utils/resolveActions";
+import { resolveCharacter } from "../utils/stage";
 import { MESSAGE_QUEUE_STORE_KEY, PET_TASK_QUEUE_MAX_RETRY } from "../constants";
 
 // Generate a unique fallback ID for tasks
@@ -65,7 +65,7 @@ export class TaskQueue {
     const tasks: Task[] = [];
     let updated = false;
 
-    const actionsConfig = getCharacterActionsConfig();
+    const actionsConfig = resolveCharacter().actions;
 
     messages.forEach((msg) => {
       const result = filterFromMatchList(msg, this.commandMapList);

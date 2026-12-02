@@ -22,8 +22,9 @@ import {
   getPetRuntimeDataKey,
   PET_STATIC_KEYS,
   PET_TASK_QUEUE_INTERVAL,
+  SYSTEM_USER,
 } from "./constants";
-import { getCharacterActionsConfig } from "./utils/resolveActions";
+import { resolveCharacter } from "./utils/stage";
 
 /**
  * PetScene – the pet game.
@@ -109,7 +110,7 @@ export default class PetScene extends Scene {
         this.handleAddEmergencyTask({
           ...action,
           action: action.action,
-          user: action.user || "system",
+          user: SYSTEM_USER,
         }),
     });
   }
@@ -137,11 +138,11 @@ export default class PetScene extends Scene {
   };
 
   private resolveActionTask(actionName: string): Task | null {
-    const actionsConfig = getCharacterActionsConfig();
+    const actionsConfig = resolveCharacter().actions;
 
     const action = actionsConfig[actionName];
     return action
-      ? { ...action, action: actionName, user: action.user || "system" }
+      ? { ...action, action: actionName, user: SYSTEM_USER }
       : null;
   }
 

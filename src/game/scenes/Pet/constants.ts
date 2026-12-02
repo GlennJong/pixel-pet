@@ -16,6 +16,13 @@ export const PET_CHARACTER_DIALOGUE_TYPING_DELAY = 50;
 
 export const PET_NAMESPACE = "pet" as const;
 
+/**
+ * A task's `user` is whoever asked for it — a chat viewer's name, filling
+ * {{user}} in its lines. Tasks nobody asked for (the menu, auto actions) are
+ * asked for by this.
+ */
+export const SYSTEM_USER = "system";
+
 /** Runtime keys the engine owns. Stats are config-defined, not listed here. */
 export const PET_CORE_RUNTIME_KEYS = {
   CONDITION: `${PET_NAMESPACE}.condition`,

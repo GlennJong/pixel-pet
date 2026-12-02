@@ -1,13 +1,12 @@
 import { setRuntimeData, runtimeData } from "@/game/runtimeData";
+import { resolveCharacter } from "../../utils/stage";
 import {
   PrimaryDialogue,
 } from "@/game/components/PrimaryDialogue";
 import { selectFromPriority } from "@/game/utils/selectFromPriority";
 import { t } from "@/game/utils/i18n";
 import { getStaticData } from "@/game/staticData";
-import { PET_STATIC_KEYS, getPetRuntimeDataKey } from "../../constants";
-import { CharacterConfig, CharacterStageItem, DialogItem } from "./types";
-import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
+import { DialogItem } from "./types";
 
 
 export class PetDialogue extends Phaser.GameObjects.Container {
@@ -32,35 +31,12 @@ export class PetDialogue extends Phaser.GameObjects.Container {
     );
   }
 
-  private getCurrentAtlasId(): string {
-    const config = getStaticData<CharacterConfig>(PET_STATIC_KEYS.CHARACTER);
-    if (!config || !config.atlasId) {
-      console.error("[PetDialogue] Invalid CharacterConfig: Missing atlasId");
-      return "";
-    }
-
-    let atlasId = config.atlasId;
-
-    if (config.watch && config.stages) {
-      const watchKey = getPetRuntimeDataKey(config.watch);
-      const level = runtimeData(watchKey as KnownRuntimeDataKey)?.get() || 0;
-      const currentConfig =
-        config.stages.find((l: CharacterStageItem) => l.value === level) || config.stages[0];
-      
-      if (currentConfig && currentConfig.atlasId) {
-        atlasId = currentConfig.atlasId;
-      }
-    }
-    
-    return atlasId;
-  }
-
   public async runDialogue(
     dialogues: DialogItem[],
     replacement?: { [key: string]: string | number },
   ) {
     if (dialogues && replacement) {
-      const atlasId = this.getCurrentAtlasId();
+      const { atlasId } = resolveCharacter();
       
       const selectedDialog = selectFromPriority<DialogItem>(dialogues);
       const selectedSentences = selectedDialog.sentences.map((_sentence) => {

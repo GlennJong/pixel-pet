@@ -4,7 +4,7 @@
  * A screen declares one or more `FocusScope`s, each exposing a dynamic list of
  * `Focusable` items. The `FocusRouter` routes arrow keys by geometry within the
  * active scope, delegates edit-mode keys to the focused item first, and bridges
- * scope edges via `boundaryOverride`. Adapted from `Spatial Navigator.md`.
+ * scope edges via `boundaryOverride`.
  */
 
 export type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';

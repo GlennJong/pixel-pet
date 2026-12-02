@@ -104,8 +104,7 @@ describe('shipped assets obey the contract', () => {
     const editable = registered.filter((a) => a.editable).map((a) => a.atlasId);
     // ui_frame holds the shared nineslice, whose insets live in config;
     // sprite_editor is the editor's own chrome. Everything on this list is a
-    // plain set of named animation sequences. See D1/D7/D10 in
-    // docs/SpriteEditor Scope.md.
+    // plain set of named animation sequences.
     // Membership, not order — the order in assets.json is the editor's pick-list
     // order, which is free to change without touching the whitelist.
     expect([...editable].sort()).toEqual([

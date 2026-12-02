@@ -200,7 +200,6 @@
           "egg"
         ]
       },
-      "user": "system",
       "dialogues": [
         {
           "sentences": [
@@ -230,7 +229,6 @@
           "egg"
         ]
       },
-      "user": "system",
       "dialogues": [
         {
           "sentences": [
@@ -260,7 +258,6 @@
           "egg"
         ]
       },
-      "user": "system",
       "dialogues": [
         {
           "sentences": [
@@ -288,7 +285,6 @@
           "egg"
         ]
       },
-      "user": "system",
       "dialogues": [
         {
           "sentences": [
@@ -302,7 +298,6 @@
       ]
     },
     "reward": {
-      "user": "system",
       "animationSet": {
         "default": [
           "idle-left",

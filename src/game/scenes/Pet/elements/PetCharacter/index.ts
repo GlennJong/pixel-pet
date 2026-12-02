@@ -1,14 +1,14 @@
-import { AnimationItem } from "../../types/common";
 import Phaser from "phaser";
 
 // components
 import { Character } from "@/game/components/Character";
 
 // utils
-import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
+import { createAnimationsFromConfig } from "@/game/utils/animation";
 import { selectFromPriority } from "@/game/utils/selectFromPriority";
 import { getStaticData } from "@/game/staticData";
 import { resolveStateBranch } from "../../utils/stateBranch";
+import { resolveCharacter, watchedValue } from "../../utils/stage";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import {
   getPetRuntimeDataKey,
@@ -21,7 +21,6 @@ import {
   PetState,
   PetCharacterDirection,
   CharacterConfig,
-  CharacterStageItem,
   CharacterSettings,
 } from "./types";
 import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
@@ -49,79 +48,51 @@ export class PetCharacter extends Character {
       throw new Error("[PetCharacter] Invalid CharacterConfig: Missing settings");
     }
     const settings = config.settings;
-    
-    let initialAnimations = resolveAtlasAnimations(config.atlasId, config.animations);
-    if (config.watch && config.stages && config.stages.length > 0) {
-      const watchKey = getPetRuntimeDataKey(config.watch);
-      const level = runtimeData(watchKey as KnownRuntimeDataKey)?.get() || 0;
-      const initialConfig =
-        config.stages.find((l) => l.value === level) || config.stages[0];
-      const stageAtlasId = initialConfig.atlasId || config.atlasId;
-      if (initialConfig.animations) {
-        initialAnimations = initialConfig.animations;
-      } else {
-        initialAnimations = resolveAtlasAnimations(stageAtlasId, config.animations);
-      }
-    }
+    const resolved = resolveCharacter(config);
 
-    super(scene, config.atlasId, {
+    super(scene, resolved.atlasId, {
       ...settings.defaultPosition,
       texture: config.texture,
-      animations: initialAnimations as AnimationItem[],
+      animations: resolved.animations,
     });
 
     this.settings = settings;
 
     this.character.setDepth(2);
 
-    // Initial setup (may be instantly overridden by handleCharacterUpgrade)
-    this.idleActions = config.idleActions || {};
-    this.activities = config.actions || {};
+    this.idleActions = resolved.idleActions;
+    this.activities = resolved.actions;
 
     // define moving limitation
     this.spaceEdge = this.settings.defaultPosition.edge;
 
-    // setup watcher for level or other state based on config (like room.json)
+    // A staged character follows its watched value (see utils/stage).
     if (config.watch && config.stages) {
       const watchKey = getPetRuntimeDataKey(config.watch);
       this.watchState = runtimeData(watchKey as KnownRuntimeDataKey);
-      this.watchState?.watch((value: number) => {
-        this.handleCharacterUpgrade(value, config.stages || []);
-      });
-      this.handleCharacterUpgrade(this.watchState?.get() || 0, config.stages);
+      this.watchState?.watch((value: number) => this.handleCharacterUpgrade(value));
+      this.handleCharacterUpgrade(watchedValue(config.watch));
     } else {
       // default animation
       this.handleAutomaticAction();
     }
   }
 
-  private handleCharacterUpgrade(value: number, list: CharacterStageItem[]) {
+  /** Switch to the stage for `value`: its atlas, animations and actions. */
+  private handleCharacterUpgrade(value: number) {
     const config = getStaticData<CharacterConfig>(PET_STATIC_KEYS.CHARACTER);
     if (!config || !config.atlasId) {
       console.warn("[PetCharacter] Missing config or atlasId on upgrade.");
       return;
     }
 
-    const current = list.find((item) => item.value === value) || list[0] || {};
-    
-    // Merge atlasId (Stage overrides Root)
-    this.atlasId = current.atlasId || config.atlasId;
-
-    // Stage-level animations override; otherwise fall back to animations.json then core.json
-    const mergedAnimations = current.animations
-      || resolveAtlasAnimations(this.atlasId, config.animations);
-    if (mergedAnimations.length > 0) {
-      createAnimationsFromConfig(
-        this.scene,
-        this.atlasId,
-        mergedAnimations,
-        config.texture
-      );
+    const resolved = resolveCharacter(config, value);
+    this.atlasId = resolved.atlasId;
+    if (resolved.animations.length > 0) {
+      createAnimationsFromConfig(this.scene, this.atlasId, resolved.animations, config.texture);
     }
-
-    // Deep merge idleActions and actions (Stage overrides Root)
-    this.idleActions = { ...(config.idleActions || {}), ...(current.idleActions || {}) };
-    this.activities = { ...(config.actions || {}), ...(current.actions || {}) };
+    this.idleActions = resolved.idleActions;
+    this.activities = resolved.actions;
 
     // Restart actions to apply new config
     this.interrupt();
