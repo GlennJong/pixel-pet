@@ -2,8 +2,7 @@ import Phaser from "phaser";
 import { getStaticData } from "@/game/staticData";
 import { runtimeData } from "@/game/runtimeData";
 import { runTween } from "../utils/runTween";
-import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
-import { getPetRuntimeDataKey } from "@/game/scenes/Pet/constants";
+import { findVariant, watchedValue } from "@/game/utils/variant";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 
 const FADE_STEPS = 16;
@@ -27,7 +26,7 @@ function configuredDuration(): number {
 
 export type TransitionType = "fade" | "circle";
 
-export interface TransitionStage {
+export interface TransitionVariant {
   value: number;
   effect?: TransitionType;
   delay?: number;
@@ -41,37 +40,21 @@ export interface TransitionConfig {
   atlasId?: string;
   watch?: string;
   animations?: any[];
-  stages?: TransitionStage[];
+  variants?: TransitionVariant[];
   color?: string | number;
   duration?: number;
 }
 
-const FALLBACK_STAGE: TransitionStage = {
+const FALLBACK_VARIANT: TransitionVariant = {
   value: 0,
   effect: "fade",
   delay: 0,
 };
 
-// 從 staticData 取得轉場設定，並根據 watch 的等級返回適合的 stage
-function getCurrentStage(config?: TransitionConfig): TransitionStage {
-  if (!config || !config.stages || config.stages.length === 0) {
-    return FALLBACK_STAGE;
-  }
-
-  const { watch, stages } = config;
-  let currentValue = 0;
-
-  if (watch) {
-    const watchKey = getPetRuntimeDataKey(watch);
-    const state = runtimeData(watchKey as KnownRuntimeDataKey);
-    if (state) {
-      currentValue = Number(state.get()) || 0;
-    }
-  }
-
-  // 尋找最大不超過 currentValue 的 stage 設定
-  const match = stages.slice().reverse().find(s => currentValue >= s.value);
-  return match || stages[0] || FALLBACK_STAGE;
+/** The variant for the watched value now (see utils/variant). */
+function getCurrentVariant(config?: TransitionConfig): TransitionVariant {
+  const value = config?.watch ? watchedValue(config.watch) : 0;
+  return findVariant(config?.variants, value) ?? FALLBACK_VARIANT;
 }
 
 // 根據 config 建立預載動畫
@@ -102,9 +85,9 @@ function createTransitionContainer(scene: Phaser.Scene, type: TransitionType, co
   return new ScreenTransition(scene, color);
 }
 
-// 播放 Stage 中夾帶的擴充動畫Sprite
-function playStageAnimations(container: Phaser.GameObjects.Container, scene: Phaser.Scene, config?: TransitionConfig, stage?: TransitionStage) {
-  if (!config || !stage) return;
+// 播放 variant 中夾帶的擴充動畫 Sprite
+function playVariantAnimations(container: Phaser.GameObjects.Container, scene: Phaser.Scene, config?: TransitionConfig, variant?: TransitionVariant) {
+  if (!config || !variant) return;
   const atlasId = config.atlasId || "";
   const { width, height } = canvasSize();
 
@@ -121,18 +104,18 @@ function playStageAnimations(container: Phaser.GameObjects.Container, scene: Pha
     sprite.setDisplaySize(width, height); // 強制全畫面尺寸
   };
 
-  if (stage.animation) {
-    addAndPlay(stage.animation, width / 2, height / 2);
+  if (variant.animation) {
+    addAndPlay(variant.animation, width / 2, height / 2);
   }
 
-  if (stage.animations) {
-    stage.animations.forEach(anim => addAndPlay(anim.key, anim.x, anim.y, anim.depth));
+  if (variant.animations) {
+    variant.animations.forEach(anim => addAndPlay(anim.key, anim.x, anim.y, anim.depth));
   }
 }
 
 export interface TransitionOptions {
   type?: TransitionType;
-  /** Held fully covered before uncovering, ms. Absent: the stage's delay. */
+  /** Held fully covered before uncovering, ms. Absent: the variant's delay. */
   delay?: number;
   /** Each half — covering, uncovering — ms. Absent: the config's duration. */
   duration?: number;
@@ -148,14 +131,14 @@ function makeCover(scene: Phaser.Scene, covered: boolean, options?: TransitionOp
   // 準備 Data-Driven 設定
   const config = getStaticData<TransitionConfig>("global.transition");
   processAnimationsConfig(scene, config);
-  const stageInfo = getCurrentStage(config);
+  const variantInfo = getCurrentVariant(config);
 
-  // Options 優先；否則套用 Stage 設定，最後預設 fade
-  const effect = options?.type ?? stageInfo.effect ?? "fade";
-  const delay = options?.delay ?? stageInfo.delay ?? 0;
+  // Options 優先；否則套用 variant 設定，最後預設 fade
+  const effect = options?.type ?? variantInfo.effect ?? "fade";
+  const delay = options?.delay ?? variantInfo.delay ?? 0;
   const duration = options?.duration ?? configuredDuration();
 
-  const color = parseColor(stageInfo.color ?? config?.color);
+  const color = parseColor(variantInfo.color ?? config?.color);
   const cover: Cover = createTransitionContainer(scene, effect, color);
   cover.setDepth(999999);
   // The two effects start from opposite ends: a fade is covered at full
@@ -165,7 +148,7 @@ function makeCover(scene: Phaser.Scene, covered: boolean, options?: TransitionOp
   else cover.init();
 
   // 加入自訂 Sprite 動畫 (如果有)
-  playStageAnimations(cover, scene, config, stageInfo);
+  playVariantAnimations(cover, scene, config, variantInfo);
   return { cover, delay, duration };
 }
 

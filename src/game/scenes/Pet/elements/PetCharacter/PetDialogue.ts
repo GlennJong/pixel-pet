@@ -1,5 +1,5 @@
 import { setRuntimeData } from "@/game/runtimeData";
-import { resolveCharacter } from "../../utils/stage";
+import { resolveCharacter } from "../../utils/resolveCharacter";
 import {
   PrimaryDialogue,
 } from "@/game/components/PrimaryDialogue";

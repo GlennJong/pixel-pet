@@ -2,7 +2,7 @@
   "watch": "level",
   "id": "room",
   "atlasId": "pet_environment_my_room",
-  "stages": [
+  "variants": [
     {
       "value": 0,
       "background": "background",

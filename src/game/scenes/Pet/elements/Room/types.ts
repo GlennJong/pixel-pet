@@ -7,7 +7,7 @@ export interface RoomExtraItem {
   y: number;
 }
 
-export interface RoomStageItem {
+export interface RoomVariant {
   value: number;
   background: string;
   back: string;
@@ -21,5 +21,5 @@ export interface RoomConfig {
   atlasId: string;
   preload: AssetItem;
   animations: AnimationItem[];
-  stages: RoomStageItem[]; // Changed from 'list'
+  variants: RoomVariant[];
 }

@@ -25,7 +25,7 @@ export interface CharacterConfig {
   atlasId: string;
   watch?: string;
   settings: { idlePrefix: string; [key: string]: unknown };
-  stages?: { value: number; atlasId?: string; actions?: Record<string, ActionConfig> }[];
+  variants?: { value: number; atlasId?: string; actions?: Record<string, ActionConfig> }[];
   idleActions: Record<string, ActionConfig>;
   actions: Record<string, ActionConfig>;
   [key: string]: unknown;
@@ -88,7 +88,7 @@ export interface HeaderConfig {
 export interface RoomConfig {
   atlasId: string;
   watch: string;
-  stages: {
+  variants: {
     value: number;
     background: string;
     back: string;

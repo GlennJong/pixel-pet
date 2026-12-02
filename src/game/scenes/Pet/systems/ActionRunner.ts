@@ -1,7 +1,7 @@
 import { getStaticData } from "@/game/staticData";
 import { ActionEffect, DialogItem, Task } from "../types";
 import { PET_STATIC_KEYS } from "../constants";
-import { resolveCharacter } from "../utils/stage";
+import { resolveCharacter } from "../utils/resolveCharacter";
 import { redirectTask } from "../utils/redirectTask";
 import type { ConditionSystem } from "./ConditionSystem";
 import type { StatSystem } from "./StatSystem";
@@ -39,7 +39,7 @@ export interface ActionRunnerDeps {
  * Runs one task from the queue, start to finish:
  *
  *   redirect  – the current condition may swap the action (dead → lock)
- *   resolve   – the action's config, looked up now, at the current stage
+ *   resolve   – the action's config, looked up now, at the current variant
  *   play      – the performance; as it starts, together:
  *     effect  –   condition, then stats
  *     say     –   the dialogue, with {{user}} and the effect's amounts filled in

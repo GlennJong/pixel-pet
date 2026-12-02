@@ -47,7 +47,7 @@ export interface ActionDef {
 export type IdleActionMap = Record<string, IdleActionDef>;
 export type ActionMap = Record<string, ActionDef>;
 
-export interface CharacterStageItem {
+export interface CharacterVariant {
   value: number;
   atlasId?: string;
   animations?: AnimationItem[];
@@ -74,7 +74,7 @@ export interface CharacterConfig {
   settings: CharacterSettings;
   texture?: string;
   watch?: string;
-  stages?: CharacterStageItem[];
+  variants?: CharacterVariant[];
   animations?: AnimationItem[];
   idleActions?: IdleActionMap;
   actions?: ActionMap;

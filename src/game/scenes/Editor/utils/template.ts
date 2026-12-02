@@ -12,7 +12,7 @@ import { isRecord, toInteger } from './json';
  *    user's last edit, not the thing being edited *against*.
  *  - The consuming config is not a usable source: the names it references sit at
  *    different JSON paths per config type (`animationSet.*[]` and `portrait` for
- *    the character, `stages[].background` for the room, …), and reading only the
+ *    the character, `variants[].background` for the room, …), and reading only the
  *    obvious one silently drops slots. The factory `animations.json` is uniform
  *    across every atlas and complete by construction.
  *

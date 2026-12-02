@@ -14,7 +14,7 @@
     } 
   },
   "watch": "level",
-  "stages": [
+  "variants": [
     {
       "value": 0,
       "atlasId": "pet_character_afk"

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { findStage, resolveCharacter } from './stage';
+import { findVariant } from '@/game/utils/variant';
+import { resolveCharacter } from './resolveCharacter';
 import type { CharacterConfig } from '../types';
 
 const settings = {
@@ -17,37 +18,43 @@ const config: CharacterConfig = {
     eat: { animationSet: { default: ['eat'] } },
     work: { animationSet: { default: ['work'] } },
   },
-  stages: [
+  variants: [
     { value: 0 },
     { value: 1, atlasId: 'big', actions: { eat: { animationSet: { default: ['eat-big'] } } } },
   ],
 };
 
-describe('findStage', () => {
-  const stages = [{ value: 0 }, { value: 2 }, { value: 5 }];
+describe('findVariant', () => {
+  const variants = [{ value: 1 }, { value: 2 }, { value: 5 }];
 
-  it('matches by value, not by position', () => {
-    expect(findStage(stages, 2)).toBe(stages[1]);
+  it('is the variant for an exact value', () => {
+    expect(findVariant(variants, 2)).toBe(variants[1]);
   });
 
-  it('falls back to the first stage', () => {
-    expect(findStage(stages, 3)).toBe(stages[0]);
+  it('is the largest value not above it, between values', () => {
+    expect(findVariant(variants, 4)).toBe(variants[1]);
+    expect(findVariant(variants, 9)).toBe(variants[2]);
   });
 
-  it('is undefined without stages', () => {
-    expect(findStage(undefined, 0)).toBeUndefined();
+  it('falls back to the first variant below every value', () => {
+    expect(findVariant(variants, 0)).toBe(variants[0]);
+  });
+
+  it('is undefined without variants', () => {
+    expect(findVariant(undefined, 0)).toBeUndefined();
+    expect(findVariant([], 0)).toBeUndefined();
   });
 });
 
 describe('resolveCharacter', () => {
-  it('is the root at a stage that overrides nothing', () => {
+  it('is the root at a variant that overrides nothing', () => {
     const c = resolveCharacter(config, 0);
     expect(c.atlasId).toBe('root');
     expect(c.actions.eat.animationSet.default).toEqual(['eat']);
     expect(c.animations).toBe(config.animations);
   });
 
-  it("lays the stage's fields over the root's, per key", () => {
+  it("lays the variant's fields over the root's, per key", () => {
     const c = resolveCharacter(config, 1);
     expect(c.atlasId).toBe('big');
     expect(c.actions.eat.animationSet.default).toEqual(['eat-big']);
@@ -55,7 +62,7 @@ describe('resolveCharacter', () => {
     expect(Object.keys(c.idleActions)).toEqual(['stand-left']);
   });
 
-  it('ignores stages without a watch', () => {
+  it('ignores variants without a watch', () => {
     const c = resolveCharacter({ ...config, watch: undefined }, 1);
     expect(c.atlasId).toBe('root');
   });

@@ -25,7 +25,7 @@ import {
   PET_TASK_QUEUE_INTERVAL,
   SYSTEM_USER,
 } from "./constants";
-import { resolveCharacter } from "./utils/stage";
+import { resolveCharacter } from "./utils/resolveCharacter";
 
 /**
  * PetScene – the pet game.

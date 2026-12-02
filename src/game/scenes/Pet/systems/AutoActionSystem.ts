@@ -7,7 +7,7 @@ import {
   PET_STATIC_KEYS,
 } from "../constants";
 import { ActionDef, ActionConditionRule, AutoActionWhen } from "../types";
-import { resolveCharacter } from "../utils/stage";
+import { resolveCharacter } from "../utils/resolveCharacter";
 import { DEFAULT_QUEUE_MODE, QueueMode } from "@/game/gameConfig/types";
 
 interface AutoActionRule {
@@ -42,14 +42,14 @@ export class AutoActionSystem {
     this.setupActions();
 
     const config = getStaticData(PET_STATIC_KEYS.CHARACTER);
-    if (config.watch && config.stages) {
+    if (config.watch && config.variants) {
       const watchKey = getPetRuntimeDataKey(config.watch);
       this.watcher = runtimeData(watchKey as KnownRuntimeDataKey);
-      this.watcher?.watch(this.handleStageChange);
+      this.watcher?.watch(this.handleVariantChange);
     }
   }
 
-  private handleStageChange = () => this.reinit();
+  private handleVariantChange = () => this.reinit();
 
   private setupActions() {
     this.rawActions = resolveCharacter().actions;
@@ -198,6 +198,6 @@ export class AutoActionSystem {
 
   destroy() {
     this.clearWatchers();
-    this.watcher?.unwatch(this.handleStageChange);
+    this.watcher?.unwatch(this.handleVariantChange);
   }
 }

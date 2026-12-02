@@ -36,7 +36,7 @@ export type IntegrityRule =
   | 'header-menu'
   | 'header-stats'
   | 'header-chrome'
-  | 'room-stages'
+  | 'variants-ordered'
   | 'room-art'
   | 'dialogue-frame';
 
@@ -70,8 +70,8 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
   const branches = ['default', ...conditionNames.map(branchKey)];
 
   const idle = Object.entries(character.idleActions);
-  const stageActions = (character.stages ?? []).flatMap((s) => Object.entries(s.actions ?? {}));
-  const actions = [...Object.entries(character.actions), ...stageActions];
+  const variantActions = (character.variants ?? []).flatMap((s) => Object.entries(s.actions ?? {}));
+  const actions = [...Object.entries(character.actions), ...variantActions];
   const all: [Section, string, ActionConfig][] = [
     ...idle.map(([n, d]) => ['idleActions', n, d] as [Section, string, ActionConfig]),
     ...actions.map(([n, d]) => ['actions', n, d] as [Section, string, ActionConfig]),
@@ -81,7 +81,7 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
   // ── character ────────────────────────────────────────────────────────────
   const characterAtlases = new Set([
     character.atlasId,
-    ...(character.stages ?? []).map((s) => s.atlasId).filter((a): a is string => !!a),
+    ...(character.variants ?? []).map((v) => v.atlasId).filter((a): a is string => !!a),
   ]);
   for (const atlasId of characterAtlases) {
     const a = resolve(atlasId);
@@ -219,21 +219,19 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
   }
 
   // ── room ─────────────────────────────────────────────────────────────────
-  // Room looks a stage up by array position, so stage i must sit at index i.
-  room.stages.forEach((s, i) => { if (s.value !== i) fail('room-stages', `stages[${i}].value = ${s.value}`); });
-  const watched = stats.find((s) => s.id === room.watch);
-  const reachable = new Set<number>([watched?.value ?? 0]);
-  for (const e of effects) {
-    const set = e.effect[room.watch];
-    if (set?.method === 'set') reachable.add(Number(set.value));
+  // A variant applies from its value up to the next one's (utils/variant),
+  // which only reads right when the values climb.
+  for (const [name, variants] of [['character', character.variants ?? []], ['room', room.variants]] as const) {
+    variants.forEach((v, i) => {
+      if (i > 0 && v.value <= variants[i - 1].value) fail('variants-ordered', `${name} variants[${i}].value = ${v.value}`);
+    });
   }
-  for (const lv of reachable) if (!room.stages[lv]) fail('room-stages', `no stage for ${room.watch} ${lv}`);
   const r = resolve(room.atlasId);
   if (r) {
-    for (const s of room.stages) {
+    for (const s of room.variants) {
       for (const p of [s.background, s.back, s.front, ...(s.extras ?? []).map((x) => x.animation)]) {
-        if (!r.prefixes.has(p)) fail('room-art', `stage ${s.value}: ${p}`);
-        // The room is scenery: placed once and left showing until the stage
+        if (!r.prefixes.has(p)) fail('room-art', `variant ${s.value}: ${p}`);
+        // The room is scenery: placed once and left showing until the variant
         // changes, so it must loop — a finite one stops on its last frame.
         else if (r.repeats.get(p) !== -1) fail('animation-playback', `${room.atlasId}: ${p} must loop`);
       }

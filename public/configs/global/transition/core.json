@@ -4,7 +4,7 @@
   "atlasId": "ui_transition_hi",
   "color": "#000000",
   "duration": 1000,
-  "stages": [
+  "variants": [
     {
       "value": 0,
       "animation": "full",

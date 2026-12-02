@@ -19,7 +19,7 @@ const RULES: IntegrityRule[] = [
   'branches-complete', 'condition-presentation', 'condition-initial', 'redirect-target', 'redirect-exit',
   'redirect-header', 'script-exists', 'placeholder', 'effect-refs', 'auto-action-refs',
   'command-refs', 'action-triggered', 'header-menu', 'header-stats', 'header-chrome',
-  'room-stages', 'room-art', 'dialogue-frame',
+  'variants-ordered', 'room-art', 'dialogue-frame',
 ];
 
 describe('the shipped config is a closed loop', () => {
@@ -60,8 +60,8 @@ describe('each rule fires when broken', () => {
     ['header-menu', (f) => { f.header.menu[0].animation.selected = 'nope'; }],
     ['header-stats', (f) => { f.header.stats[0].stat = 'nope'; }],
     ['header-chrome', (f) => { f.header.arrow.animation = 'nope'; }],
-    ['room-stages', (f) => { f.room.stages.pop(); }],
-    ['room-art', (f) => { f.room.stages[0].background = 'nope'; }],
+    ['variants-ordered', (f) => { f.room.variants.reverse(); }],
+    ['room-art', (f) => { f.room.variants[0].background = 'nope'; }],
     ['dialogue-frame', (f) => { f.dialogue.frameFrame = 'nope'; }],
     ['atlas-registered', (f) => { f.character.atlasId = 'nope'; }],
   ])('%s', (rule, mutate) => {
@@ -82,6 +82,6 @@ describe('animation-playback reads repeat from the atlas', () => {
   });
 
   it('fires when room scenery does not loop', () => {
-    expect(rules(withRepeat(shipped.room.atlasId, shipped.room.stages[0].background, 0))).toContain('animation-playback');
+    expect(rules(withRepeat(shipped.room.atlasId, shipped.room.variants[0].background, 0))).toContain('animation-playback');
   });
 });

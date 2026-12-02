@@ -8,7 +8,8 @@ import { createAnimationsFromConfig } from "@/game/utils/animation";
 import { selectFromPriority } from "@/game/utils/selectFromPriority";
 import { getStaticData } from "@/game/staticData";
 import { resolveStateBranch } from "../../utils/stateBranch";
-import { resolveCharacter, watchedValue } from "../../utils/stage";
+import { resolveCharacter } from "../../utils/resolveCharacter";
+import { watchedValue } from "@/game/utils/variant";
 import { DEPTH } from "../../layout";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import {
@@ -78,8 +79,8 @@ export class PetCharacter extends Character {
     ) as ObservableValue<string> | undefined;
     this.conditionState?.watch(this.handleConditionChange);
 
-    // A staged character follows its watched value (see utils/stage).
-    if (config.watch && config.stages) {
+    // A character with variants follows its watched value (see utils/variant).
+    if (config.watch && config.variants) {
       const watchKey = getPetRuntimeDataKey(config.watch);
       this.watchState = runtimeData(watchKey as KnownRuntimeDataKey);
       this.watchState?.watch(this.handleWatchedChange);
@@ -93,7 +94,7 @@ export class PetCharacter extends Character {
   private handleWatchedChange = (value: number) => this.handleCharacterUpgrade(value);
   private handleConditionChange = () => this.handleDefaultIdleAction();
 
-  /** Switch to the stage for `value`: its atlas, animations and actions. */
+  /** Switch to the variant for `value`: its atlas, animations and actions. */
   private handleCharacterUpgrade(value: number) {
     const config = getStaticData<CharacterConfig>(PET_STATIC_KEYS.CHARACTER);
     if (!config || !config.atlasId) {

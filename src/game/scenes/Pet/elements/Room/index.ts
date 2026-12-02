@@ -2,8 +2,8 @@ import { getStaticData } from "@/game/staticData";
 import { runtimeData, ObservableValue } from "@/game/runtimeData";
 import { getPetRuntimeDataKey, PET_STATIC_KEYS } from "../../constants";
 import { KnownRuntimeDataKey } from "@/game/runtimeData/types";
-import { RoomExtraItem, RoomStageItem } from "./types";
-import { findStage } from "../../utils/stage";
+import { RoomExtraItem, RoomVariant } from "./types";
+import { findVariant } from "@/game/utils/variant";
 import { DEPTH, ROOM } from "../../layout";
 import { createAnimationsFromConfig, resolveAtlasAnimations } from "@/game/utils/animation";
 
@@ -66,9 +66,9 @@ export class Room {
   };
 
   private handleRenderRoomByWatchedState = (value: number) => {
-    if (!this.config || !this.config.stages) return;
+    if (!this.config || !this.config.variants) return;
 
-    const current = findStage<RoomStageItem>(this.config.stages, value);
+    const current = findVariant<RoomVariant>(this.config.variants, value);
     if (!current) return;
 
     const { background, back, front, extras } = current;
