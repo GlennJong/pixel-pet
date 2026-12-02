@@ -18,6 +18,10 @@ export function filterFromMatchList<
     let currentMatchScore: number = 0;
     const matches = action.matches;
 
+    // No conditions is not "every condition met": a command without any
+    // would claim every message no other command matches.
+    if (!matches || Object.keys(matches).length === 0) continue;
+
     let allConditionsMetForAction = true;
 
     for (const matchKey in matches) {

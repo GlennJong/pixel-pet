@@ -10,9 +10,5 @@
     "matches": {
       "content": ["提醒大家存檔"]
     }
-  },
-  "sleep": {
-    "action": "sleep",
-    "matches": []
   }
 }

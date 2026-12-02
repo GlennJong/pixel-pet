@@ -35,7 +35,7 @@ while normal, sets `level` and spends coin. The room's variants follow
 
 - Header menu: water → `eat`, write → `work`, sleep → `sleep` / `wake` when
   asleep.
-- Chat commands: `eat`, `work`, `sleep` (see `system/commands.json`).
+- Chat commands: `eat`, `work` (see `system/commands.json`). Sleep is menu-only.
 
 ## Dialogue
 

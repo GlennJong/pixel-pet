@@ -61,7 +61,7 @@ menu's `action`.
 
 - **Command** (`system/commands.json`): maps a chat message to an action and
   `params`. `matches: {<field>: [...] | "..."}` must all hold; the most
-  specific command wins.
+  specific command wins. A command with no `matches` matches nothing.
 - **Header menu**: each item's `action` is a state branch, so one button can
   mean different actions per condition.
 - **Task queue** (`pet.taskQueue`, saved): tasks are `{user, action, params}`
