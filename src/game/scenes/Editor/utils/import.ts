@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { parseFrameName } from '@/game/assets';
 import { ImageItem, SpriteData } from '../types';
 import { parseSmartFileName, stripExtension } from './smartInput';
-import { isRecord, toInteger } from './json';
+import { isRecord, toInteger, toNumber } from './json';
+import { clampFreq } from './spriteFields';
 import { removeEditorImageTextures } from './texture';
 
 interface NormalizedAtlasFrame {
@@ -254,7 +255,7 @@ function parseAnimations(text: string | undefined, warnings: string[]): ParsedAn
     animations.push({
       prefix,
       qty,
-      freq: Math.max(1, toInteger(entry.freq, 8)),
+      freq: clampFreq(toNumber(entry.freq, 8)),
       repeat,
       repeatDelay,
       frameNames: frameNames.length > 0 ? frameNames : undefined,
@@ -290,7 +291,7 @@ function buildSpritesFromAnimations(
       id: `imported_sprite_${sprites.length + 1}`,
       prefix: anim.prefix,
       frames: frameIds,
-      freq: Math.max(1, anim.freq),
+      freq: clampFreq(anim.freq),
       repeat: anim.repeat,
       repeatDelay: Math.max(0, anim.repeatDelay),
     });

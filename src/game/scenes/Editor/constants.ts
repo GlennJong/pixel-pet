@@ -12,22 +12,10 @@ export const GRID_OUTER_PAD = 3;
 
 /** The strip a screen's title line takes along the top. */
 export const TITLE_HEIGHT = 14;
+/** How far a title bar's text sits in from the screen's sides. */
+export const TITLE_PAD_X = 5;
 
 export const TEXT_INPUT_HEIGHT = 11;
-
-export const NUMBER_INPUT_HEIGHT = 9;
-export const NUMBER_INPUT_TRACK_WIDTH = 24;
-
-// SpriteCard layout
-export const CARD_HEIGHT = 72;
-export const CARD_PAD_X = 3;
-export const CARD_PAD_Y = 3;
-export const CARD_GAP = 4;
-export const CARD_X_BTN_WIDTH = 40;
-export const CARD_FIELD_GAP = 1;
-export const CARD_AREA_PAD = 2;
-// Preview thumbnail size (square), independent of CARD_HEIGHT.
-export const PREVIEW_SIZE = 64;
 
 // Color palette
 export const COLORS = {

@@ -39,6 +39,8 @@ export const PORTRAITS = [
 /** Portraits are the atlas's `face-*` animations. */
 export const PORTRAIT_PREFIX = 'face-';
 
+export const isPortrait = (prefix: string) => prefix.startsWith(PORTRAIT_PREFIX);
+
 /** 喜/怒/哀 for a known face; otherwise the name after `face-`. */
 export function portraitLabel(prefix: string | undefined): string {
   if (!prefix) return '—';

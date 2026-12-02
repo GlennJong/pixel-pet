@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { makeFocusable } from '@/game/ui/focus';
-import { AnimationPreview } from '../../elements';
+import { AnimationPreview, PageArrows } from '../../elements';
 import { COLORS, cjkStyle } from '../../constants';
 import { BaseScreen, NavHost } from '../BaseScreen';
 
@@ -19,8 +19,6 @@ export interface CarouselPage {
 }
 
 const PAD = 4;
-const ARROW_W = 5;
-const ARROW_H = 9;
 const PREVIEW_W = 104;
 const PREVIEW_H = 56;
 /** Rest on a finished preview before moving on to the next, ms. */
@@ -45,7 +43,7 @@ export class CarouselScreen extends BaseScreen {
   private readonly preview: AnimationPreview;
   private readonly label: Phaser.GameObjects.Text;
   private readonly description: Phaser.GameObjects.Text;
-  private readonly arrows: Phaser.GameObjects.Triangle[];
+  private readonly arrows: PageArrows;
 
   private page = 0;
   private showcase = 0;
@@ -84,17 +82,8 @@ export class CarouselScreen extends BaseScreen {
       lineSpacing: 1,
     }).setOrigin(0.5, 0);
 
-    // Triangles, not the cursor sprite: crisp at any size and point either way.
-    const ay = py + PREVIEW_H / 2;
-    this.arrows = [-1, 1].map((dir) => {
-      const x = dir < 0 ? PAD + ARROW_W / 2 : width - PAD - ARROW_W / 2;
-      const tip = (dir * ARROW_W) / 2;
-      const arrow = scene.add.triangle(x, ay, -tip, -ARROW_H / 2, -tip, ARROW_H / 2, tip, 0, COLORS.TEXT)
-        .setOrigin(0, 0)
-        .setInteractive({ useHandCursor: true });
-      arrow.on('pointerdown', () => { this.router.focusId('page'); this.turn(dir); });
-      return arrow;
-    });
+    this.arrows = new PageArrows(scene, width, py + PREVIEW_H / 2);
+    this.arrows.on('turn', (dir: number) => { this.router.focusId('page'); this.turn(dir); });
 
     this.preview.setInteractive(
       new Phaser.Geom.Rectangle(0, 0, PREVIEW_W, PREVIEW_H),
@@ -102,7 +91,7 @@ export class CarouselScreen extends BaseScreen {
     );
     this.preview.on('pointerdown', () => this.emit('select', this.pages[this.page]?.key));
 
-    this.add([this.title, this.preview, this.label, this.description, ...this.arrows]);
+    this.add([this.title, this.preview, this.label, this.description, this.arrows]);
 
     this.page = Math.max(0, pages.findIndex((p) => p.key === focusKey));
     this.showPage();
@@ -151,7 +140,7 @@ export class CarouselScreen extends BaseScreen {
   }
 
   private setArrowsLit(lit: boolean) {
-    for (const a of this.arrows) a.setAlpha(lit ? 1 : 0.35);
+    this.arrows.light(lit);
   }
 
   private setupFocus(navHost: NavHost) {

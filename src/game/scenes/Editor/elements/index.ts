@@ -7,7 +7,7 @@
  *   inputs/     fields that show or take a value
  *   previews/   what the game will show: animations, the dialogue box
  *   overlays/   drawn over a whole screen
- *   composites/ several of the above bound to one piece of project data
+ *   chrome/     a screen's furniture: its title bar, page arrows
  */
 
 // lists
@@ -20,12 +20,14 @@ export * from './lists/GridSelector';
 // inputs
 export * from './inputs/TextInput';
 export * from './inputs/DomTextInput';
-export * from './inputs/NumberInput';
 export * from './inputs/Stepper';
 // previews
 export * from './previews/AnimationPreview';
 export * from './previews/DialoguePreview';
+export * from './previews/SpritePreview';
 // overlays
 export * from './overlays/ConfirmDialog';
-// composites
-export * from './composites/SpriteCard';
+export * from './overlays/PreviewPopup';
+// chrome
+export * from './chrome/TitleBar';
+export * from './chrome/PageArrows';

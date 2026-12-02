@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { frameName as toFrameName } from '@/game/assets';
 import { AnimationItem, EditorState, ImageItem, SpriteData } from '../types';
+import { clampFreq } from './spriteFields';
 
 interface FrameInput {
   frameName: string;
@@ -74,7 +75,8 @@ export async function buildSpriteEditorExport(
     const animation: AnimationItem = {
       prefix: sprite.prefix,
       qty: frames.length,
-      freq: Math.max(1, Math.floor(sprite.freq)),
+      // Slower than one frame a second is a fraction (0.05 = 20 s a frame).
+      freq: clampFreq(sprite.freq),
       repeat: Math.floor(sprite.repeat),
     };
     if (sprite.repeatDelay > 0) animation.repeatDelay = Math.floor(sprite.repeatDelay);

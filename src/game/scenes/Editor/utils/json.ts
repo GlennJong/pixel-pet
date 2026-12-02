@@ -9,3 +9,9 @@ export function toInteger(value: unknown, fallback: number): number {
   if (!Number.isFinite(numberValue)) return fallback;
   return Math.trunc(numberValue);
 }
+
+/** Coerce a value to a finite number, returning `fallback` when it isn't one. */
+export function toNumber(value: unknown, fallback: number): number {
+  const numberValue = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(numberValue) ? numberValue : fallback;
+}

@@ -1,14 +1,20 @@
 import Phaser from 'phaser';
-import { SpriteCard, CardField } from '../../elements';
-import { makeFocusable } from '@/game/ui/focus';
+import { createScope, FocusScope, makeFocusable } from '@/game/ui/focus';
+import { PageArrows, PreviewPopup, SpritePreview, Stepper, TitleBar } from '../../elements';
+import { BUTTON_BAR_HEIGHT, COLORS, TITLE_HEIGHT } from '../../constants';
+import { ImageItem, SpriteData } from '../../types';
+import { rebuildSpriteAnimation, removeSpriteAnimation } from '../../utils/spriteAnimation';
 import {
-  COLORS,
-  FONT_CJK,
-  BUTTON_BAR_HEIGHT,
-  CARD_HEIGHT, CARD_GAP, CARD_AREA_PAD,
-  hex,
-} from '../../constants';
-import { SpriteData, ImageItem } from '../../types';
+  formatFrameSeconds,
+  isStill,
+  repeatLabel,
+  showsDelay,
+  speedPosition,
+  stepDelay,
+  stepRepeat,
+  stepSpeed,
+  stripSlotCount,
+} from '../../utils/spriteFields';
 import { BaseScreen, NavHost } from '../BaseScreen';
 
 let _spriteIdCounter = 1;
@@ -30,52 +36,78 @@ const DEFAULT_SPRITE = (): SpriteData => {
   };
 };
 
-// "ADD SPRITE" row: a full-width button that rides at the bottom of the
-// scrolling column, in the slot where the next card would appear.
-const ADD_ROW_HEIGHT = BUTTON_BAR_HEIGHT;
+const PAD = 3;
+const ROW_H = 14;
+const ROW_GAP = 2;
+/** Room is kept for every row, so the strip does not jump when 間隔 appears. */
+const MAX_ROWS = 4;
+const STRIP_GAP = 4;
+/** Past this a preview only gets emptier; the popup is for seeing it large. */
+const SLOT_MAX = 72;
+const NEIGHBOUR_ALPHA = 0.4;
+
+type Field = 'frames' | 'freq' | 'repeat' | 'delay';
+const FIELDS: Field[] = ['frames', 'freq', 'repeat', 'delay'];
+const FIELD_LABEL: Record<Field, string> = { frames: '影格', freq: '速度', repeat: '播放', delay: '間隔' };
+/** Arrows on the rows stepped with ◀/▶; 影格 is opened, 速度 draws a bar. */
+const FIELD_ARROWS: Record<Field, boolean> = { frames: false, freq: false, repeat: true, delay: true };
+/**
+ * Greyed out on a one-frame sprite: nothing animates, so speed and plays have
+ * nothing to change. The stored values are kept, not reset.
+ */
+const STILL_DISABLED: Field[] = ['freq', 'repeat', 'delay'];
+const DISABLED_ALPHA = 0.4;
+/**
+ * What looping changes beyond the count: a looping part never finishes, so a
+ * performance moves straight on to its next part (Character.playAnimation).
+ */
+const LOOP_HINT = '循環：播不完，演出中會被跳過';
 
 /**
  * S2 – SpriteEditScreen
  *
- * A scrolling column of {@link SpriteCard}s + an "ADD SPRITE" row, with the
- * shared bottom nav below. The whole column is ONE focusable driven by the
- * {@link FocusRouter}: it navigates cards/fields/ADD by index (geometry can't be
- * used for a scrolling list — off-screen cards sit below the fixed nav bar), and
- * bridges to the nav at its top/bottom edges (first field ↑ → nav, ADD ↓ → nav,
- * nav ↑ → ADD, nav ↓ → first field). Left/Right adjust number fields.
+ * Every sprite of the project on one screen, one at a time:
  *
- * Deleting a card asks first, and the asking is the host's: the screen reports
- * 'delete-request' and remembers the card; the registry puts up the question
- * and, on yes, calls {@link deletePending}.
+ *    ◀  [prev]  [current]  [next]  ▶      ← strip: ◀/▶ turns; past the last
+ *    ▓影格     4 張       ▶▓                 is a ＋ slot that adds a sprite
+ *     速度   慢 ━━●━━ 快                   ← form: ↑/↓ picks a row, ◀/▶ changes it
+ *     播放   < 循環 >
+ *     間隔   < 200ms >                     ← only when it plays more than once
+ *
+ * Enter on the strip opens the current sprite in a {@link PreviewPopup}, as
+ * large as the screen allows — the only place a full-screen animation can be
+ * seen at its real size. Enter on 影格 opens the frame selector.
+ *
+ * Holds the project's sprites while it is open; the scene reads them back with
+ * {@link collectSprites}. 新增 / 複製 / 刪除 are the bottom bar's (see registry)
+ * and act on the current sprite; 新增 is also the strip's ＋ slot.
  *
  * Events emitted:
- *   'back'                                     – Escape on the column
+ *   'back'                                     – Escape
  *   'go-to-frames' ({ spriteId, currentFrames })
- *   'delete-request' (name: string)
  */
 export class SpriteEditScreen extends BaseScreen {
-  private readonly screenW: number;
-  private readonly screenH: number;
-  private readonly cardsAreaH: number;
-
-  private cardsContainer!: Phaser.GameObjects.Container;
-
-  // "ADD SPRITE" row pinned after the last card (lives in the scroll column).
-  private addSpriteRow!: Phaser.GameObjects.Container;
-  private addSpriteBg!: Phaser.GameObjects.Rectangle;
-  private addSpriteBorder!: Phaser.GameObjects.Graphics;
-
-  /** The card a 'delete-request' was about, until it is answered. */
-  private pendingDeleteCard?: SpriteCard;
-
+  private readonly sprites: SpriteData[];
   private images: ImageItem[];
-  // `cards` is the single source of truth for sprite data.
-  private cards: SpriteCard[] = [];
-  private cardIndex = new Map<SpriteCard, number>();
-  private viewportY = 0;
+  private imageById = new Map<string, ImageItem>();
 
-  // Linear cursor over the column: 0..cards.length; === cards.length is the ADD row.
-  private cursorIdx = 0;
+  /** Index into `sprites`; `sprites.length` is the ＋ slot. */
+  private current = 0;
+  /** Index into {@link activeFields}. */
+  private row = 0;
+  private stripFocused = false;
+  private formFocused = false;
+
+  private readonly stripRect: Phaser.Geom.Rectangle;
+  private readonly formRect: Phaser.Geom.Rectangle;
+  private readonly title: TitleBar;
+  private readonly slots: { preview: SpritePreview; offset: number }[] = [];
+  private readonly slotFrame: Phaser.GameObjects.Graphics;
+  private readonly slotSize: number;
+  private readonly arrows: PageArrows;
+  private readonly rows: Record<Field, Stepper>;
+  private readonly popup: PreviewPopup;
+  private readonly popupScope: FocusScope;
 
   constructor(
     scene: Phaser.Scene,
@@ -86,346 +118,363 @@ export class SpriteEditScreen extends BaseScreen {
     navHost: NavHost,
   ) {
     super(scene);
-    this.screenW = width;
-    this.screenH = height;
-    // Leave room at the bottom for the scene-owned navigation bar.
-    this.cardsAreaH = height - CARD_AREA_PAD * 2 - BUTTON_BAR_HEIGHT;
+    this.sprites = sprites.map((s) => ({ ...s, frames: [...s.frames] }));
     this.images = images;
+    this.indexImages();
+    this.sprites.forEach((s) => rebuildSpriteAnimation(scene, s, this.imageById));
 
-    this.buildUI(sprites);
+    this.addBackground(width, height);
+    this.title = new TitleBar(scene, width);
+    this.add(this.title);
+
+    // ── Strip ────────────────────────────────────────────────────────────────
+    const formH = MAX_ROWS * (ROW_H + ROW_GAP);
+    const stripH = height - BUTTON_BAR_HEIGHT - TITLE_HEIGHT - formH - STRIP_GAP;
+    this.stripRect = new Phaser.Geom.Rectangle(0, TITLE_HEIGHT, width, stripH);
+    const usableW = width - PageArrows.SIDE_WIDTH * 2;
+    this.slotSize = Math.max(8, Math.min(stripH, SLOT_MAX, usableW));
+    const count = stripSlotCount(usableW, this.slotSize, STRIP_GAP);
+    const half = Math.floor(count / 2);
+    const cx = width / 2;
+    for (let offset = -half; offset <= half; offset += 1) {
+      const x = Math.round(cx - this.slotSize / 2 + offset * (this.slotSize + STRIP_GAP));
+      const y = Math.round(TITLE_HEIGHT + (stripH - this.slotSize) / 2);
+      const preview = new SpritePreview(scene, x, y, this.slotSize, this.slotSize);
+      preview.setInteractive(new Phaser.Geom.Rectangle(0, 0, this.slotSize, this.slotSize), Phaser.Geom.Rectangle.Contains);
+      preview.on('pointerdown', () => {
+        this.router.focusId('strip');
+        if (offset === 0) this.activateStrip();
+        else this.turn(offset);
+      });
+      this.add(preview);
+      this.slots.push({ preview, offset });
+    }
+    this.slotFrame = scene.add.graphics();
+    this.add(this.slotFrame);
+
+    this.arrows = new PageArrows(scene, width, TITLE_HEIGHT + stripH / 2);
+    this.arrows.on('turn', (dir: number) => { this.router.focusId('strip'); this.turn(dir); });
+    this.add(this.arrows);
+
+    // ── Form ─────────────────────────────────────────────────────────────────
+    const formY = TITLE_HEIGHT + stripH + STRIP_GAP;
+    this.formRect = new Phaser.Geom.Rectangle(0, formY, width, formH);
+    const rowW = width - PAD * 2;
+    this.rows = {} as Record<Field, Stepper>;
+    FIELDS.forEach((field, i) => {
+      const row = new Stepper(scene, PAD, formY + i * (ROW_H + ROW_GAP), rowW, ROW_H, FIELD_LABEL[field], FIELD_ARROWS[field]);
+      row.setInteractive(new Phaser.Geom.Rectangle(0, 0, rowW, ROW_H), Phaser.Geom.Rectangle.Contains);
+      row.on('pointerdown', () => {
+        const at = this.activeFields().indexOf(field);
+        if (at < 0) return;
+        this.row = at;
+        this.router.focusId('form');
+        if (field === 'frames') this.activateRow();
+      });
+      this.add(row);
+      this.rows[field] = row;
+    });
+
+    // ── Popup ────────────────────────────────────────────────────────────────
+    this.popup = new PreviewPopup(scene, width, height);
+    this.popup.on('close', () => this.closePopup());
+    this.popup.on('turn', (dir: number) => this.turnPopup(dir));
+    this.popupScope = this.buildPopupScope(width, height);
+
     this.setupFocus(navHost);
     this.listen();
-
-    if (this.cards.length === 0) this.addCard();
-    else this.focusTop();
+    this.redraw();
   }
 
-  // ── Public API ──────────────────────────────────────────────────────────────
+  // ── Public API ─────────────────────────────────────────────────────────────
+
+  collectSprites(): SpriteData[] {
+    return this.sprites.map((s) => ({ ...s, frames: [...s.frames] }));
+  }
+
+  /** The sprite under the strip's cursor; undefined on the ＋ slot. */
+  get currentSprite(): SpriteData | undefined {
+    return this.sprites[this.current];
+  }
 
   /**
    * Swap in a new image pool. The frame selector can delete images while this
-   * screen is parked underneath it, and each card holds its own reference —
-   * left stale, a card would try to animate a texture that no longer exists.
+   * screen is parked underneath it; frames whose image is gone are dropped, and
+   * every animation is rebuilt — the old ones hold the destroyed textures.
    */
   setImages(images: ImageItem[]) {
     this.images = images;
-    this.cards.forEach((card) => card.setImages(images));
+    this.indexImages();
+    this.sprites.forEach((s) => {
+      s.frames = s.frames.filter((id) => this.imageById.has(id));
+      rebuildSpriteAnimation(this.scene, s, this.imageById);
+    });
+    this.redraw();
   }
 
+  /** The frame selector's answer, for the sprite it was opened from. */
   applyFrames(spriteId: string, frameIds: string[]) {
-    const card = this.cards.find(c => c.spriteId === spriteId);
-    card?.setFrames(frameIds);
+    const sprite = this.sprites.find((s) => s.id === spriteId);
+    if (!sprite) return;
+    sprite.frames = [...frameIds];
+    this.changed(sprite);
   }
 
-  /** Move focus from the nav back into the card content (scene 'sprites' action). */
-  focusContent(edge: 'first' | 'last' = 'last') {
-    this.router.focusId('cards');
-    if (edge === 'last') this.focusBottom();
-    else this.focusTop();
+  /** A new, empty sprite right after the current one — at the end, from the ＋ slot. */
+  addSprite() {
+    const sprite = DEFAULT_SPRITE();
+    const at = this.currentSprite ? this.current + 1 : this.sprites.length;
+    this.sprites.splice(at, 0, sprite);
+    this.current = at;
+    this.changed(sprite);
   }
 
-  collectSprites(): SpriteData[] { return this.cards.map(c => c.spriteData); }
-
-  /** The answer to 'delete-request' was yes. */
-  deletePending() {
-    const card = this.pendingDeleteCard;
-    this.pendingDeleteCard = undefined;
-    if (card) this.deleteCard(card);
-  }
-
-  // ── Build ───────────────────────────────────────────────────────────────────
-
-  private buildUI(initialSprites: SpriteData[]) {
-    this.addBackground(this.screenW, this.screenH);
-
-    this.cardsContainer = this.scene.add.container(0, CARD_AREA_PAD);
-    this.add(this.cardsContainer);
-
-    this.buildAddSpriteRow();
-
-    initialSprites.forEach((sd, i) => this.createCard(sd, i));
-    this.repositionAddButton();
-  }
-
-  private setupFocus(navHost: NavHost) {
-    // The card column is one focusable; its bounds are the (stable) visible card
-    // area so the nav's upward geometry reliably lands on it.
-    const cardsArea = {
-      getBounds: () => new Phaser.Geom.Rectangle(0, CARD_AREA_PAD, this.screenW, this.cardsAreaH),
-    };
-
-    const cards = makeFocusable({
-      id: 'cards',
-      object: cardsArea,
-      onFocus: (from) => {
-        if (from === 'UP') this.focusBottom();
-        else if (from === 'DOWN') this.focusTop();
-        else this.applyVisual();
-      },
-      onBlur: () => this.blurColumn(),
-      onSelect: () => {
-        if (this.onAddRow) this.addCard();
-        else this.currentCard()?.activateCurrentField();
-      },
-      handleDirection: (dir) => {
-        switch (dir) {
-          case 'LEFT':  this.currentCard()?.adjustFocusedField(-1); return true;
-          case 'RIGHT': this.currentCard()?.adjustFocusedField(1);  return true;
-          case 'UP':    return this.stepUp();
-          case 'DOWN':  return this.stepDown();
-          default:      return false;
-        }
-      },
-    });
-
-    // nav ↓ wraps to the top of the column; nav ↑ reaches it by geometry.
-    this.mountContent({
-      id: 'sprite-edit',
-      content: [cards],
-      navHost,
-      onCancel: () => this.emit('back'), // Escape on the column ascends to the Library
-      // Back from the bar lands on the ADD row or the first field, not on
-      // wherever the column's cursor was left.
-      enterContent: (edge) => this.focusContent(edge),
-    });
-  }
-
-  // ── Column cursor ─────────────────────────────────────────────────────────────
-
-  private get onAddRow(): boolean { return this.cursorIdx >= this.cards.length; }
-  private currentCard(): SpriteCard | undefined { return this.cards[this.cursorIdx]; }
-
-  private stepUp(): boolean {
-    if (this.onAddRow) {
-      if (this.cards.length > 0) { this.focusCard(this.cards.length - 1, 'last'); return true; }
-      this.router.focusId('nav');
-      return true;
-    }
-    const card = this.currentCard();
-    if (card && card.moveFieldFocus(-1)) { this.applyVisual(); return true; }
-    if (this.cursorIdx > 0) { this.focusCard(this.cursorIdx - 1, 'last'); return true; }
-    this.router.focusId('nav'); // first card, first field ↑ → nav (wrap)
-    return true;
-  }
-
-  private stepDown(): boolean {
-    if (this.onAddRow) { this.router.focusId('nav'); return true; } // ADD ↓ → nav
-    const card = this.currentCard();
-    if (card && card.moveFieldFocus(1)) { this.applyVisual(); return true; }
-    if (this.cursorIdx < this.cards.length - 1) { this.focusCard(this.cursorIdx + 1, 'first'); return true; }
-    this.focusAdd(); // last card, last field ↓ → ADD row
-    return true;
-  }
-
-  private focusTop() {
-    if (this.cards.length > 0) this.focusCard(0, 'first');
-    else this.focusAdd();
-  }
-
-  private focusBottom() {
-    // Coming up from the nav lands on the bottom-most element (the ADD row).
-    this.focusAdd();
-  }
-
-  private focusCard(idx: number, edge: 'first' | 'last') {
-    this.cursorIdx = idx;
-    this.cards[idx]?.focusFieldEdge(edge);
-    this.applyVisual();
-  }
-
-  private focusAdd() {
-    this.cursorIdx = this.cards.length;
-    this.applyVisual();
-  }
-
-  /** Apply focus visuals for the current cursor: highlight, scroll, preview. */
-  private applyVisual() {
-    this.cards.forEach((c, i) => {
-      if (i !== this.cursorIdx) { c.setFieldFocus(null); c.setCardFocus(false); c.setPreviewPlayback(false); }
-    });
-    this.refreshAddButtonVisuals();
-    if (this.onAddRow) {
-      this.scrollToAddButton();
-    } else {
-      this.currentCard()?.setPreviewPlayback(true);
-      this.scrollToCard(this.cursorIdx);
-    }
-  }
-
-  private blurColumn() {
-    this.currentCard()?.setFieldFocus(null);
-    this.currentCard()?.setCardFocus(false);
-    this.cards.forEach(c => c.setPreviewPlayback(false));
-    this.refreshAddButtonVisuals(false);
-  }
-
-  // ── Cards ─────────────────────────────────────────────────────────────────────
-
-  private createCard(spriteData: SpriteData, index: number): SpriteCard {
-    const y = index * (CARD_HEIGHT + CARD_GAP);
-    const card = new SpriteCard(this.scene, 0, y, this.screenW, spriteData, this.images);
-    this.cardsContainer.add(card);
-    this.cards.push(card);
-    this.reindexCards();
-    this.wireCardEvents(card);
-    this.repositionAddButton();
-    return card;
-  }
-
-  private reindexCards() {
-    this.cardIndex.clear();
-    this.cards.forEach((c, i) => this.cardIndex.set(c, i));
-  }
-
-  /** Mouse wiring: pointer moves/clicks set the column cursor + take focus. */
-  private wireCardEvents(card: SpriteCard) {
-    card.on('hover', () => this.focusCardFromPointer(card));
-    card.on('hover-field', (field: CardField) => this.focusCardFromPointer(card, field));
-    card.on('activate', (field: CardField) => {
-      this.focusCardFromPointer(card, field);
-      if (field === 'selectFrames' || field === 'copy' || field === 'delete') card.activateCurrentField();
-    });
-    card.on('delete', () => {
-      this.pendingDeleteCard = card;
-      this.emit('delete-request', card.spriteData.prefix.trim() || 'this sprite');
-    });
-    card.on('copy', () => this.duplicateCard(card));
-    card.on('go-to-frames', () => {
-      this.emit('go-to-frames', { spriteId: card.spriteId, currentFrames: card.spriteData.frames });
-    });
-  }
-
-  private focusCardFromPointer(card: SpriteCard, field?: CardField) {
-    const idx = this.cardIndex.get(card);
-    if (idx === undefined) return;
-    this.cursorIdx = idx;
-    if (field) card.setFieldFocus(field);
-    else card.focusFieldEdge('first');
-    this.applyVisual();
-    this.router.focusId('cards');
-  }
-
-  // ── Scroll ───────────────────────────────────────────────────────────────────
-
-  private scrollToCard(idx: number) {
-    this.scrollIntoView(idx * (CARD_HEIGHT + CARD_GAP), CARD_HEIGHT);
-  }
-
-  private scrollToAddButton() {
-    this.scrollIntoView(this.addButtonTop(), ADD_ROW_HEIGHT);
-  }
-
-  /** Scroll the column so the given row (top..top+height) is fully in view. */
-  private scrollIntoView(top: number, height: number) {
-    const bottom = top + height;
-    if (top < -this.viewportY) this.viewportY = -top;
-    else if (bottom > this.cardsAreaH - this.viewportY) this.viewportY = this.cardsAreaH - bottom;
-    this.viewportY = Math.min(0, this.viewportY);
-    this.cardsContainer.setY(CARD_AREA_PAD + this.viewportY);
-    this.clipCardVisibility();
-  }
-
-  private clipCardVisibility() {
-    const visTop = -this.viewportY;
-    const visBottom = visTop + this.cardsAreaH;
-    this.cards.forEach((c, i) => {
-      const top = i * (CARD_HEIGHT + CARD_GAP);
-      c.setVisible(top + CARD_HEIGHT > visTop && top < visBottom);
-    });
-    // The ADD row hides while scrolled out of view.
-    const addTop = this.addButtonTop();
-    this.addSpriteRow.setVisible(addTop + ADD_ROW_HEIGHT > visTop && addTop < visBottom);
-  }
-
-  // ── "ADD SPRITE" row ────────────────────────────────────────────────────────
-
-  private buildAddSpriteRow() {
-    this.addSpriteRow = this.scene.add.container(0, 0);
-
-    this.addSpriteBg = this.scene.add
-      .rectangle(0, 0, this.screenW, ADD_ROW_HEIGHT, COLORS.BUTTON_BG)
-      .setOrigin(0, 0)
-      .setInteractive({ cursor: 'pointer' });
-    this.addSpriteBg.on('pointerover', () => { this.focusAdd(); this.router.focusId('cards'); });
-    this.addSpriteBg.on('pointerdown', () => this.addCard());
-
-    this.addSpriteBorder = this.scene.add.graphics();
-
-    const label = this.scene.add
-      .text(Math.floor(this.screenW / 2), Math.floor(ADD_ROW_HEIGHT / 2), '+ ADD SPRITE', {
-        fontFamily: FONT_CJK.FAMILY,
-        fontSize: `${FONT_CJK.SIZE}px`,
-        color: hex(COLORS.TEXT_BUTTON),
-        resolution: FONT_CJK.RESOLUTION,
-      })
-      .setOrigin(0.5);
-
-    this.addSpriteRow.add([this.addSpriteBg, this.addSpriteBorder, label]);
-    this.cardsContainer.add(this.addSpriteRow);
-  }
-
-  /** Y of the ADD row: the slot right after the last card. */
-  private addButtonTop(): number {
-    return this.cards.length * (CARD_HEIGHT + CARD_GAP);
-  }
-
-  private repositionAddButton() {
-    this.addSpriteRow.setY(this.addButtonTop());
-  }
-
-  private refreshAddButtonVisuals(focused = this.onAddRow) {
-    this.addSpriteBorder.clear();
-    if (focused) {
-      this.addSpriteBorder.lineStyle(2, COLORS.BUTTON_FOCUSED_BORDER, 1);
-      this.addSpriteBorder.strokeRect(0, 0, this.screenW, ADD_ROW_HEIGHT);
-    }
-  }
-
-  // ── Card operations ───────────────────────────────────────────────────────────
-
-  private addCard() {
-    this.createCard(DEFAULT_SPRITE(), this.cards.length);
-    this.focusCard(this.cards.length - 1, 'first');
-    this.router.focusId('cards');
-  }
-
-  /** Duplicate a sprite's config into a new card inserted right after it. */
-  private duplicateCard(source: SpriteCard) {
-    const src = source.spriteData;
-    const sd: SpriteData = {
+  /** Duplicate the current sprite's settings into a new one right after it. */
+  copyCurrent() {
+    const src = this.currentSprite;
+    if (!src) return;
+    const copy: SpriteData = {
       ...DEFAULT_SPRITE(),
       frames: [...src.frames],
       freq: src.freq,
       repeat: src.repeat,
       repeatDelay: src.repeatDelay,
     };
-
-    const srcIdx = this.cards.indexOf(source);
-    const insertIdx = srcIdx < 0 ? this.cards.length : srcIdx + 1;
-
-    const card = new SpriteCard(this.scene, 0, 0, this.screenW, sd, this.images);
-    this.cardsContainer.add(card);
-    this.cards.splice(insertIdx, 0, card);
-    this.reindexCards();
-    this.wireCardEvents(card);
-    this.cards.forEach((c, i) => c.setPosition(0, i * (CARD_HEIGHT + CARD_GAP)));
-    this.repositionAddButton();
-
-    this.focusCard(insertIdx, 'first');
-    this.router.focusId('cards');
+    this.sprites.splice(this.current + 1, 0, copy);
+    this.current += 1;
+    this.changed(copy);
   }
 
-  private deleteCard(card: SpriteCard) {
-    const idx = this.cards.indexOf(card);
-    if (idx < 0) return;
-    card.destroy();
-    this.cards.splice(idx, 1);
-    this.reindexCards();
-    this.cards.forEach((c, i) => c.setPosition(0, i * (CARD_HEIGHT + CARD_GAP)));
-    this.repositionAddButton();
-    // Keep the cursor in range and re-apply focus visuals.
-    this.cursorIdx = Math.min(this.cursorIdx, this.cards.length);
-    if (this.cards.length === 0) this.focusAdd();
-    else this.focusCard(Math.min(this.cursorIdx, this.cards.length - 1), 'first');
+  deleteCurrent() {
+    const sprite = this.currentSprite;
+    if (!sprite) return;
+    removeSpriteAnimation(this.scene, sprite.id);
+    this.sprites.splice(this.current, 1);
+    // The next one slides into place; after the last, the ＋ slot.
+    this.current = Math.min(this.current, this.sprites.length);
+    this.clampRow();
+    this.router.refreshAvailability();
+    this.redraw();
+  }
+
+  destroy(fromScene?: boolean) {
+    this.popup.destroy();
+    this.sprites.forEach((s) => removeSpriteAnimation(this.scene, s.id));
+    super.destroy(fromScene);
+  }
+
+  // ── Strip ──────────────────────────────────────────────────────────────────
+
+  /** Stops at both ends: the ＋ slot comes after the last sprite, not before the first. */
+  private turn(delta: number) {
+    const next = Phaser.Math.Clamp(this.current + delta, 0, this.sprites.length);
+    if (next === this.current) return;
+    this.current = next;
+    this.clampRow();
+    this.redraw();
+  }
+
+  private activateStrip() {
+    if (this.currentSprite) this.openPopup();
+    else this.addSprite();
+  }
+
+  // ── Form ───────────────────────────────────────────────────────────────────
+
+  /** The rows the cursor can reach: shown, and not greyed out. */
+  private activeFields(): Field[] {
+    const sprite = this.currentSprite;
+    return this.visibleFields().filter((f) => !(sprite && isStill(sprite) && STILL_DISABLED.includes(f)));
+  }
+
+  private visibleFields(): Field[] {
+    const sprite = this.currentSprite;
+    return FIELDS.filter((f) => f !== 'delay' || (sprite !== undefined && showsDelay(sprite.repeat)));
+  }
+
+  private clampRow() {
+    this.row = Phaser.Math.Clamp(this.row, 0, this.activeFields().length - 1);
+  }
+
+  private adjust(delta: number) {
+    const sprite = this.currentSprite;
+    const field = this.activeFields()[this.row];
+    if (!sprite || !field) return;
+    if (field === 'freq') sprite.freq = stepSpeed(sprite.freq, delta);
+    else if (field === 'repeat') sprite.repeat = stepRepeat(sprite.repeat, delta);
+    else if (field === 'delay') sprite.repeatDelay = stepDelay(sprite.repeatDelay, delta);
+    else return;
+    // Stepping 次數 down to 1次 hides 間隔, which may be the row under the cursor.
+    this.clampRow();
+    this.changed(sprite);
+  }
+
+  private activateRow() {
+    const sprite = this.currentSprite;
+    if (!sprite || this.activeFields()[this.row] !== 'frames') return;
+    this.emit('go-to-frames', { spriteId: sprite.id, currentFrames: [...sprite.frames] });
+  }
+
+  // ── Popup ──────────────────────────────────────────────────────────────────
+
+  private openPopup() {
+    this.showPopup();
+    this.router.pushModal(this.popupScope);
+  }
+
+  private showPopup() {
+    const sprite = this.currentSprite;
+    if (!sprite) return;
+    const n = this.sprites.length;
+    this.popup.show(sprite, this.imageById, sprite.prefix, `${this.current + 1}/${n}`, this.current > 0, this.current < n - 1);
+  }
+
+  /** Through the sprites at full size; the ＋ slot has nothing to show, so it stops short of it. */
+  private turnPopup(delta: number) {
+    const next = Phaser.Math.Clamp(this.current + delta, 0, this.sprites.length - 1);
+    if (next === this.current) return;
+    this.current = next;
+    this.clampRow();
+    this.showPopup();
+    this.redraw();
+  }
+
+  private closePopup() {
+    if (!this.popup.isOpen) return;
+    this.popup.close();
+    this.router.popModal();
+    this.redraw();
+  }
+
+  private buildPopupScope(width: number, height: number): FocusScope {
+    const view = makeFocusable({
+      id: 'popup',
+      object: { getBounds: () => new Phaser.Geom.Rectangle(0, 0, width, height) },
+      onFocus: () => undefined,
+      onBlur: () => undefined,
+      onSelect: () => this.closePopup(),
+      handleKey: (code) => {
+        if (code !== 'Enter') return false;
+        this.closePopup();
+        return true;
+      },
+      // ◀/▶ turns; nothing else moves.
+      handleDirection: (dir) => {
+        if (dir === 'LEFT' || dir === 'RIGHT') this.turnPopup(dir === 'RIGHT' ? 1 : -1);
+        return true;
+      },
+    });
+    return createScope({
+      id: 'sprite-popup',
+      members: () => [view],
+      onCancel: () => this.closePopup(),
+    });
+  }
+
+  // ── Focus ──────────────────────────────────────────────────────────────────
+
+  private setupFocus(navHost: NavHost) {
+    const strip = makeFocusable({
+      id: 'strip',
+      object: { getBounds: () => this.stripRect },
+      onFocus: () => { this.stripFocused = true; this.redraw(); },
+      onBlur: () => { this.stripFocused = false; this.redraw(); },
+      onSelect: () => this.activateStrip(),
+      handleDirection: (dir) => {
+        if (dir === 'LEFT') { this.turn(-1); return true; }
+        if (dir === 'RIGHT') { this.turn(1); return true; }
+        return false;
+      },
+    });
+
+    const form = makeFocusable({
+      id: 'form',
+      object: { getBounds: () => this.formRect },
+      // Nothing to set on the ＋ slot.
+      isEnabled: () => this.currentSprite !== undefined,
+      onFocus: (from) => {
+        this.formFocused = true;
+        if (from === 'UP') this.row = this.activeFields().length - 1;
+        else if (from === 'DOWN') this.row = 0;
+        this.redraw();
+      },
+      onBlur: () => { this.formFocused = false; this.redraw(); },
+      onSelect: () => this.activateRow(),
+      handleDirection: (dir) => {
+        if (dir === 'LEFT' || dir === 'RIGHT') { this.adjust(dir === 'RIGHT' ? 1 : -1); return true; }
+        const next = this.row + (dir === 'DOWN' ? 1 : -1);
+        if (next < 0 || next >= this.activeFields().length) return false;
+        this.row = next;
+        this.redraw();
+        return true;
+      },
+    });
+
+    this.mountContent({
+      id: 'sprite-edit',
+      content: [strip, form],
+      navHost,
+      onCancel: () => this.emit('back'),
+    });
+  }
+
+  // ── Drawing ────────────────────────────────────────────────────────────────
+
+  private indexImages() {
+    this.imageById = new Map(this.images.map((img) => [img.id, img]));
+  }
+
+  /** A sprite's settings changed: rebuild what plays it and show the result. */
+  private changed(sprite: SpriteData) {
+    rebuildSpriteAnimation(this.scene, sprite, this.imageById);
+    // Its rows may have changed: down to one frame greys out all but 影格.
+    this.clampRow();
+    this.redraw();
+  }
+
+  private redraw() {
+    const sprite = this.currentSprite;
+    const n = this.sprites.length;
+
+    const visible = this.visibleFields();
+    // The title is the sprite's name — except while 循環 is being set, when it
+    // says what looping does, since the value alone cannot.
+    const active = this.activeFields();
+    const hint = sprite && this.formFocused && active[this.row] === 'repeat' && sprite.repeat < 0;
+    if (hint) this.title.hint(LOOP_HINT);
+    else this.title.set(sprite ? sprite.prefix : '新增動畫', sprite ? `${this.current + 1}/${n}` : `${n}`);
+
+    for (const { preview, offset } of this.slots) {
+      const index = this.current + offset;
+      if (index < 0 || index > n) { preview.setVisible(false); continue; }
+      preview.setVisible(true).setAlpha(offset === 0 ? 1 : NEIGHBOUR_ALPHA);
+      // Only the current one moves, so it is the one the eye goes to.
+      preview.show(this.sprites[index], this.imageById, offset === 0, index === n ? '＋新增' : '無影格');
+    }
+
+    const center = this.slots.find((s) => s.offset === 0)!.preview;
+    this.slotFrame.clear();
+    this.slotFrame.lineStyle(1, this.stripFocused ? COLORS.CARD_FOCUSED_BORDER : COLORS.INPUT_BORDER_DEFAULT, 1);
+    this.slotFrame.strokeRect(center.x - 0.5, center.y - 0.5, this.slotSize + 1, this.slotSize + 1);
+    this.arrows.light(this.stripFocused, this.current > 0, this.current < n);
+
+    for (const field of FIELDS) {
+      const row = this.rows[field];
+      row.setVisible(visible.includes(field));
+      row.setFocused(this.formFocused && active[this.row] === field);
+      row.setAlpha(sprite && active.includes(field) ? 1 : DISABLED_ALPHA);
+      if (sprite && field === 'freq') row.setRange(speedPosition(sprite.freq), formatFrameSeconds(sprite.freq), '慢', '快');
+      else row.setValue(sprite ? fieldValue(sprite, field) : '—');
+    }
+  }
+}
+
+/** A row's value as text. 速度 is drawn as a bar instead (see redraw). */
+function fieldValue(sprite: SpriteData, field: Field): string {
+  switch (field) {
+    case 'frames': return `${sprite.frames.length} 張  ▶`;
+    case 'repeat': return repeatLabel(sprite.repeat);
+    case 'delay': return `${sprite.repeatDelay}ms`;
+    case 'freq': return formatFrameSeconds(sprite.freq);
   }
 }

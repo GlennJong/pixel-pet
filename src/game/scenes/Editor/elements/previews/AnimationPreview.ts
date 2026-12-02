@@ -10,9 +10,11 @@ import { COLORS } from '../../constants';
  * nothing stands out. Played on arrival and again when the cursor lands on
  * it, the focused one is the only thing moving.
  *
- * Each part plays once regardless of its own `repeat`, so a long idle loop
- * does not hold the preview on the first part — the point is to see the whole
- * chain, and how its parts join.
+ * Each part plays the way the game plays it (Character.playAnimation), so
+ * the preview is what the pet will do: a part plays its own `repeat` + 1
+ * times; a looping part is passed over at once, since the game cannot wait
+ * for a loop to end. A looping *last* part plays one round, so the preview
+ * still ends.
  *
  * Emits 'complete' when the last part has finished, or at once when there
  * is nothing to play.
@@ -64,8 +66,13 @@ export class AnimationPreview extends Phaser.GameObjects.Container {
     const part = this.parts[this.index];
     if (!part) { this.sprite.setVisible(false); this.emit('complete'); return; }
 
+    const key = animationKey(this.atlasId, part);
+    const loops = this.scene.anims.get(key)?.repeat === -1;
+    const last = this.index >= this.parts.length - 1;
+    if (loops && !last) { this.advance(); return; }
+
     this.sprite.setVisible(true);
-    this.sprite.play({ key: animationKey(this.atlasId, part), repeat: 0 });
+    this.sprite.play(loops ? { key, repeat: 0 } : key);
 
     // Whole-number upscaling only — pixel art blurs at anything else; a frame
     // larger than the box is shrunk to fit.

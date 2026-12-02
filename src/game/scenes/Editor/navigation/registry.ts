@@ -8,8 +8,8 @@ import {
   SpriteEditScreen,
   TextEditScreen,
 } from '../screens';
-import { findGroup, findItem } from '../action/rows';
-import { CATALOG, PORTRAIT_PREFIX, portraitLabel } from '../action/catalog';
+import { findGroup, findItem, performanceChoices, portraitChoices } from '../action/rows';
+import { CATALOG, portraitLabel } from '../action/catalog';
 import type { EditableStat, GameConfigProject } from '../action/GameConfigProject';
 import {
   EditorContext,
@@ -284,7 +284,7 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
       const item = findItem(p.group, p.item);
       return new PreviewGridScreen(
         ctx.scene, ctx.width, ctx.height, `${item?.label ?? ''} › 演出`, cfg.characterAtlasId,
-        ctx.characterAnimations().map((a) => ({ id: a, parts: [a] })),
+        performanceChoices(ctx.characterAnimations(), cfg.animation(p.action)).map((a) => ({ id: a, parts: [a] })),
         { ordered: cfg.animation(p.action) },
         navHost(ctx),
       );
@@ -324,9 +324,7 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
       const item = findItem(p.group, p.item);
       return new PreviewGridScreen(
         ctx.scene, ctx.width, ctx.height, `${item?.label ?? ''} › 選擇頭像`, cfg.characterAtlasId,
-        ctx.characterAnimations()
-          .filter((a) => a.startsWith(PORTRAIT_PREFIX))
-          .map((a) => ({ id: a, label: portraitLabel(a), parts: [a] })),
+        portraitChoices(ctx.characterAnimations()).map((a) => ({ id: a, label: portraitLabel(a), parts: [a] })),
         { markedId: cfg.dialogue(p.action)?.portrait },
         navHost(ctx),
       );
@@ -421,11 +419,21 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
   },
 
   /**
-   * S2 — the main screen. Only the two buttons that leave it: SPRITES would
-   * mean "go to the screen you are on", and the library is reached by Escape.
+   * S2 — the main screen. 新增 / 複製 / 刪除 act on the sprite the strip is on
+   * (複製 / 刪除 are inert on its ＋ slot); the rest leave. SPRITES would mean "go to the
+   * screen you are on", and the library is reached by Escape.
    */
   sprites: {
-    nav: (ctx) => [EXPORT, spritesReturn(ctx) ? BACK : EXIT],
+    nav: (ctx) => {
+      const none = !ctx.screen<SpriteEditScreen>()?.currentSprite;
+      return [
+        { key: 'add', label: '新增' },
+        { key: 'copy', label: '複製', disabled: none },
+        { key: 'delete', label: '刪除', disabled: none },
+        EXPORT,
+        spritesReturn(ctx) ? BACK : EXIT,
+      ];
+    },
     navAlign: 'right',
     shortcuts: { Escape: 'back' },
     build: (ctx) => {
@@ -439,8 +447,15 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
       // Leaving makes the edits live (see EditorApp.publishSprites).
       exit: { run: (ctx) => { ctx.app.commitSprites(); ctx.exitEditor(); } },
       back: { run: (ctx) => leaveSprites(ctx) },
-      // Not on the bar: the yes of the 'delete-request' question below.
-      'delete-sprite': { run: (ctx) => ctx.screen<SpriteEditScreen>()?.deletePending() },
+      add: { run: (ctx) => ctx.screen<SpriteEditScreen>()?.addSprite() },
+      copy: { run: (ctx) => ctx.screen<SpriteEditScreen>()?.copyCurrent() },
+      delete: {
+        confirm: (ctx) => {
+          const sprite = ctx.screen<SpriteEditScreen>()?.currentSprite;
+          return sprite ? `刪除「${sprite.prefix}」？` : null;
+        },
+        run: (ctx) => ctx.screen<SpriteEditScreen>()?.deleteCurrent(),
+      },
     },
     events: {
       // Escape — see `shortcuts`. Opened from the basic editor, it goes back
@@ -452,7 +467,6 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
         ctx.app.commitSprites();
         ctx.go({ screen: 'frames', spriteId: p.spriteId, currentFrames: p.currentFrames });
       },
-      'delete-request': (ctx, name: string) => ctx.confirm(`Are you sure?\nDelete "${name}"?`, 'delete-sprite'),
     },
   },
 
