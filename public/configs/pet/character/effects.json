@@ -62,67 +62,15 @@
     }
   },
   {
-    "action": "buy-lv1",
+    "action": "buy",
     "effect": {
       "level": {
         "method": "set",
-        "value": 1
+        "value": "$level"
       },
       "coin": {
         "method": "sub",
-        "value": 100
-      }
-    }
-  },
-  {
-    "action": "buy-lv2",
-    "effect": {
-      "level": {
-        "method": "set",
-        "value": 2
-      },
-      "coin": {
-        "method": "sub",
-        "value": 150
-      }
-    }
-  },
-  {
-    "action": "buy-lv3",
-    "effect": {
-      "level": {
-        "method": "set",
-        "value": 3
-      },
-      "coin": {
-        "method": "sub",
-        "value": 200
-      }
-    }
-  },
-  {
-    "action": "buy-lv4",
-    "effect": {
-      "level": {
-        "method": "set",
-        "value": 4
-      },
-      "coin": {
-        "method": "sub",
-        "value": 250
-      }
-    }
-  },
-  {
-    "action": "buy-lv5",
-    "effect": {
-      "level": {
-        "method": "set",
-        "value": 5
-      },
-      "coin": {
-        "method": "sub",
-        "value": 300
+        "value": "$cost"
       }
     }
   }

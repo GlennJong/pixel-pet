@@ -27,9 +27,14 @@ check, so the editor and the files agree.
 
 ## Level
 
-`buy-lv1`…`buy-lv5` are auto actions: enough `coin` at the previous level,
-while normal, sets `level` and spends coin. The room's variants follow
-`level` (0–5); the character has variants too, currently the same atlas.
+One `buy` action. Its auto action's `each` lists the levels as
+`{level, cost}` rows (Lv1–5, 100…300): while normal, the first row with
+`level < $level` and `coin >= $cost` fires, setting `level` and spending
+`cost`, so levels are bought one at a time. Add a level by adding a row.
+
+The room's variants follow `level` (0–5). The character variant at 4
+overrides `buy` with the last purchase's line: a purchase plays before
+`level` changes, so a level's own purchase lives one variant below it.
 
 ## Inputs
 

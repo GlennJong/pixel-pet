@@ -18,8 +18,8 @@ const RULES: IntegrityRule[] = [
   'atlas-registered', 'animation-exists', 'animation-playback', 'portrait-exists', 'idle-fallback',
   'branches-complete', 'condition-presentation', 'condition-initial', 'redirect-target', 'redirect-exit',
   'redirect-header', 'script-exists', 'placeholder', 'effect-refs', 'auto-action-refs',
-  'command-refs', 'action-triggered', 'header-menu', 'header-stats', 'header-chrome',
-  'variants-ordered', 'room-art', 'dialogue-frame',
+  'param-refs', 'command-refs', 'action-triggered', 'header-menu', 'header-stats', 'header-chrome',
+  'variants-ordered', 'variant-reachable', 'room-art', 'dialogue-frame',
 ];
 
 describe('the shipped config is a closed loop', () => {
@@ -55,6 +55,10 @@ describe('each rule fires when broken', () => {
     ['effect-refs', (f) => { f.effects[0].action = 'nope'; }],
     ['auto-action-refs', (f) => { f.autoActions[0].when = { nope: { op: '==', value: 1 } }; }],
     ['auto-action-refs', (f) => { (f.autoActions[0] as { queue?: string }).queue = 'later'; }],
+    ['param-refs', (f) => { f.effects.find((e) => e.action === 'buy')!.effect.coin.value = '$price'; }],
+    ['param-refs', (f) => { f.autoActions.find((a) => a.action === 'buy')!.when.coin.value = '$price'; }],
+    ['variant-reachable', (f) => { f.room.variants.push({ ...f.room.variants.at(-1)!, value: 6 }); }],
+    ['variant-reachable', (f) => { f.stats.find((s) => s.id === 'level')!.max = 3; }],
     ['command-refs', (f) => { f.commands.eat.action = 'nope'; }],
     ['action-triggered', (f) => { f.autoActions = f.autoActions.filter((a) => a.action !== 'revive'); }],
     ['header-menu', (f) => { f.header.menu[0].animation.selected = 'nope'; }],

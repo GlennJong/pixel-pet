@@ -76,17 +76,17 @@ describe('GameConfigProject: performance', () => {
 describe('GameConfigProject: effects', () => {
   it('reads and writes signed amounts', () => {
     const p = fresh();
-    expect(p.effect('buy-lv1', 'coin')).toBe(-100);
-    expect(p.effect('eat', 'hp')).toBe(10);
-    p.setEffect('buy-lv1', 'coin', -120);
-    expect(p.snapshot().effects.find((e) => e.action === 'buy-lv1')!.effect.coin)
+    expect(p.effect('eat', 'coin')).toBe(10);
+    expect(p.effect('die', 'coin')).toBe(-10);
+    p.setEffect('die', 'coin', -120);
+    expect(p.snapshot().effects.find((e) => e.action === 'die')!.effect.coin)
       .toEqual({ method: 'sub', value: 120 });
   });
 
   it('keeps a zero, so a dialogue that prints the amount still has one', () => {
     const p = fresh();
-    p.setEffect('buy-lv1', 'coin', 0);
-    expect(p.effect('buy-lv1', 'coin')).toBe(0);
+    p.setEffect('die', 'coin', 0);
+    expect(p.effect('die', 'coin')).toBe(0);
     expect(problems(p)).toEqual([]);
   });
 
@@ -124,7 +124,7 @@ describe('a whole session of basic edits stays a closed loop', () => {
     p.setAnimation('lock', ['egg']);
     p.setEffect('eat', 'hp', 25);
     p.setEffect('work', 'coin', 3);
-    for (let lv = 1; lv <= 5; lv++) p.setEffect(`buy-lv${lv}`, 'coin', -50 * lv);
+    p.setAnimation('buy', ['wink-left']);
     p.setDialogueText('work', '加班中…賺到 {{coin}} 元');
     p.setPortrait('die', 'face-angry');
     expect(problems(p)).toEqual([]);

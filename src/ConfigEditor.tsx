@@ -273,7 +273,7 @@ const ConfigEditor = ({ onChange }: { onChange: () => void }): JSX.Element => {
         }}
       />
       <JsonEditor
-        title="購買：Lv1"
+        title="購買"
         wording={actionsWording}
         hide={[
           "animationSet",
@@ -284,86 +284,10 @@ const ConfigEditor = ({ onChange }: { onChange: () => void }): JSX.Element => {
           "condition",
           "level",
         ]}
-        value={config.pet.character.actions.buyLv1}
+        value={config.pet.character.actions.buy}
         template={templates}
         onChange={(data) => {
-          config.pet.character.actions.buyLv1 = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
-        title="購買：Lv2"
-        wording={actionsWording}
-        hide={[
-          "animationSet",
-          "action",
-          "user",
-          "portrait",
-          "auto",
-          "condition",
-          "level",
-        ]}
-        value={config.pet.character.actions.buyLv2}
-        template={templates}
-        onChange={(data) => {
-          config.pet.character.actions.buyLv2 = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
-        title="購買：Lv3"
-        wording={actionsWording}
-        hide={[
-          "animationSet",
-          "action",
-          "user",
-          "portrait",
-          "auto",
-          "condition",
-          "level",
-        ]}
-        value={config.pet.character.actions.buyLv3}
-        template={templates}
-        onChange={(data) => {
-          config.pet.character.actions.buyLv3 = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
-        title="購買：Lv4"
-        wording={actionsWording}
-        hide={[
-          "animationSet",
-          "action",
-          "user",
-          "portrait",
-          "auto",
-          "condition",
-          "level",
-        ]}
-        value={config.pet.character.actions.buyLv4}
-        template={templates}
-        onChange={(data) => {
-          config.pet.character.actions.buyLv4 = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
-        title="購買：Lv5"
-        wording={actionsWording}
-        hide={[
-          "animationSet",
-          "action",
-          "user",
-          "portrait",
-          "auto",
-          "condition",
-          "level",
-        ]}
-        value={config.pet.character.actions.buyLv5}
-        template={templates}
-        onChange={(data) => {
-          config.pet.character.actions.buyLv5 = data;
+          config.pet.character.actions.buy = data;
           setConfig({ ...config });
         }}
       />

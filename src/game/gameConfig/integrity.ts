@@ -1,6 +1,7 @@
 import type { ActionConfig, AtlasLookup, GameConfigFiles } from './types';
 import { QUEUE_MODES } from './types';
 import { branchKey, conditionChangers, expectedConditionCells, Section } from './rules';
+import { expandEach, paramName, Params } from './params';
 
 /**
  * The game config must form a closed loop: every name one file uses is
@@ -28,12 +29,14 @@ export type IntegrityRule =
   | 'placeholder'
   | 'effect-refs'
   | 'auto-action-refs'
+  | 'param-refs'
   | 'command-refs'
   | 'action-triggered'
   | 'header-menu'
   | 'header-stats'
   | 'header-chrome'
   | 'variants-ordered'
+  | 'variant-reachable'
   | 'room-art'
   | 'dialogue-frame';
 
@@ -74,6 +77,15 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     ...actions.map(([n, d]) => ['actions', n, d] as [Section, string, ActionConfig]),
   ];
   const actionNames = new Set(actions.map(([n]) => n));
+
+  // Auto actions as the Pet sees them: one rule per `each` row.
+  const rules = expandEach(autoActions);
+  /** The params each way of starting an action hands it (none from the menu). */
+  const triggers = (action: string): Params[] => [
+    ...rules.filter((a) => a.action === action).map((a) => a.params ?? {}),
+    ...Object.values(commands).filter((c) => c.action === action).map((c) => (c.params ?? {}) as Params),
+    ...header.menu.filter((m) => Object.values(m.action).includes(action)).map(() => ({})),
+  ];
 
   // ── character ────────────────────────────────────────────────────────────
   const characterAtlases = new Set([
@@ -156,7 +168,7 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     const provided = new Set([
       'user',
       ...Object.keys(effects.find((e) => e.action === name)?.effect ?? {}),
-      ...Object.values(commands).filter((c) => c.action === name).flatMap((c) => Object.keys(c.params ?? {})),
+      ...triggers(name).flatMap((p) => Object.keys(p)),
     ]);
     for (const s of (def.dialogues ?? []).flatMap((d) => d.sentences)) {
       if (!s.scriptId) continue;
@@ -175,7 +187,7 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     const c = e.effect.condition;
     if (c && !conditionNames.includes(String(c.value))) fail('effect-refs', `${e.action}: condition ${c.value}`);
   }
-  for (const a of autoActions) {
+  for (const a of rules) {
     if (!actionNames.has(a.action)) fail('auto-action-refs', `action ${a.action}`);
     for (const k of Object.keys(a.when)) if (!stateKeys.has(k)) fail('auto-action-refs', `${a.action}.${k}`);
     const c = a.when.condition;
@@ -185,8 +197,25 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
   for (const c of Object.values(commands)) {
     if (!actionNames.has(c.action)) fail('command-refs', c.action);
   }
+
+  // A `$name` the rule's row does not have stays a string, and compares or
+  // adds as nothing; every way of starting the action must supply it.
+  for (const a of rules) {
+    for (const [k, test] of Object.entries(a.when)) {
+      const n = paramName(test?.value);
+      if (n !== undefined) fail('param-refs', `${a.action}: when ${k} reads $${n}, the row has no ${n}`);
+    }
+  }
+  for (const e of effects) {
+    for (const [k, change] of Object.entries(e.effect)) {
+      const n = paramName(change.value);
+      if (n === undefined) continue;
+      if (triggers(e.action).some((p) => !(n in p))) fail('param-refs', `${e.action}.${k} reads $${n}, not every trigger gives it`);
+    }
+  }
+
   const triggered = new Set([
-    ...autoActions.map((a) => a.action),
+    ...rules.map((a) => a.action),
     ...Object.values(commands).map((c) => c.action),
     ...header.menu.flatMap((m) => Object.values(m.action)),
   ]);
@@ -223,6 +252,30 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
       if (i > 0 && v.value <= variants[i - 1].value) fail('variants-ordered', `${name} variants[${i}].value = ${v.value}`);
     });
   }
+  // A variant past every value its stat can take is never shown. Only a stat
+  // changed solely by `set` is followed; `add`/`sub` can reach anything.
+  for (const [name, watch, variants] of [
+    ['character', character.watch, character.variants ?? []],
+    ['room', room.watch, room.variants],
+  ] as const) {
+    const stat = stats.find((s) => s.id === watch);
+    if (!stat) continue;
+    const changes = effects.flatMap((e) => (e.effect[stat.id] ? [{ action: e.action, change: e.effect[stat.id] }] : []));
+    const followed = changes.every((c) => c.change.method === 'set');
+    const reachable = [stat.value, ...changes.flatMap(({ action, change }) => {
+      const n = paramName(change.value);
+      return n === undefined ? [Number(change.value)] : triggers(action).map((p) => Number(p[n]));
+    })];
+    const top = Math.max(...reachable.filter((v) => Number.isFinite(v)));
+    for (const v of variants) {
+      if ((stat.min !== undefined && v.value < stat.min) || (stat.max !== undefined && v.value > stat.max)) {
+        fail('variant-reachable', `${name} variant ${v.value} outside ${stat.id} ${stat.min ?? ''}…${stat.max ?? ''}`);
+      } else if (followed && v.value > top) {
+        fail('variant-reachable', `${name} variant ${v.value}: ${stat.id} never goes above ${top}`);
+      }
+    }
+  }
+
   const r = resolve(room.atlasId);
   if (r) {
     for (const s of room.variants) {

@@ -48,7 +48,8 @@ menu's `action`.
 ## Rules
 
 - **Effect** (`effects.json`): per action, `<stat|condition>: {method, value}`
-  with `add | sub | set` (condition: `set`).
+  with `add | sub | set` (condition: `set`). A value `"$name"` reads the
+  task's param `name`; every way of starting the action must give it.
 - **Auto action** (`autoActions.json`): when every `when` entry
   (`{op, value}`, op `== != >= <= > <`) holds, enqueue `action`. Rules are
   checked in order whenever state changes; **the first match fires, once,
@@ -56,6 +57,9 @@ menu's `action`.
   - `replace` (default): interrupt, drop everything waiting, run now
   - `next`: after what is playing, ahead of everything waiting
   - `append`: at the end
+
+  `each: [{...}, ...]` makes one rule per row, in order; the row is the task's
+  params, and `"$name"` in `when` reads it. Each row fires on its own.
 
 ## Input
 
@@ -65,7 +69,7 @@ menu's `action`.
 - **Header menu**: each item's `action` is a state branch, so one button can
   mean different actions per condition.
 - **Task queue** (`pet.taskQueue`, saved): tasks are `{user, action, params}`
-  only; the config is looked up when the task runs. Runs one at a time,
+  (params from the command or the auto action's row) only; the config is looked up when the task runs. Runs one at a time,
   retrying a failed task.
 
 ## Room (`room/core.json`)
@@ -111,7 +115,7 @@ scene transition (`global/transition`).
 | Scene wiring, auto-action queueing | `index.ts` |
 | One task | `systems/ActionRunner.ts` |
 | Condition, stats, drift | `systems/ConditionSystem.ts`, `systems/StatSystem.ts` |
-| Auto actions | `systems/AutoActionSystem.ts` |
+| Auto actions, `each`, `$name` | `systems/AutoActionSystem.ts`, `src/game/gameConfig/params.ts` |
 | Task queue, commands | `systems/TaskQueue.ts` |
 | State branch | `utils/stateBranch.ts` |
 | Variant | `src/game/utils/variant.ts`, `utils/resolveCharacter.ts` |

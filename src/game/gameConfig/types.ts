@@ -63,6 +63,8 @@ export interface AutoActionEntry {
   action: string;
   when: Record<string, { op: string; value: unknown }>;
   queue?: QueueMode;
+  /** One rule per row, the row as the task's params (see params.ts). */
+  each?: Record<string, string | number>[];
 }
 
 export interface CommandEntry {

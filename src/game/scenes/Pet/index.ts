@@ -107,7 +107,7 @@ export default class PetScene extends Scene {
 
     this.autoActions = new AutoActionSystem();
     this.autoActions.init({
-      onTrigger: (action, queue) => this.enqueueAutoAction({ action, user: SYSTEM_USER }, queue),
+      onTrigger: (action, queue, params) => this.enqueueAutoAction({ action, user: SYSTEM_USER, params }, queue),
     });
   }
 

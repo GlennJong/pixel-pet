@@ -26,88 +26,42 @@
     }
   },
   {
-    "action": "buy-lv1",
+    "action": "buy",
     "when": {
+      "level": {
+        "op": "<",
+        "value": "$level"
+      },
       "coin": {
         "op": ">=",
-        "value": 100
-      },
-      "level": {
-        "op": "==",
-        "value": 0
+        "value": "$cost"
       },
       "condition": {
         "op": "==",
         "value": "normal"
       }
-    }
-  },
-  {
-    "action": "buy-lv2",
-    "when": {
-      "coin": {
-        "op": ">=",
-        "value": 150
+    },
+    "each": [
+      {
+        "level": 1,
+        "cost": 100
       },
-      "level": {
-        "op": "==",
-        "value": 1
+      {
+        "level": 2,
+        "cost": 150
       },
-      "condition": {
-        "op": "==",
-        "value": "normal"
+      {
+        "level": 3,
+        "cost": 200
+      },
+      {
+        "level": 4,
+        "cost": 250
+      },
+      {
+        "level": 5,
+        "cost": 300
       }
-    }
-  },
-  {
-    "action": "buy-lv3",
-    "when": {
-      "coin": {
-        "op": ">=",
-        "value": 200
-      },
-      "level": {
-        "op": "==",
-        "value": 2
-      },
-      "condition": {
-        "op": "==",
-        "value": "normal"
-      }
-    }
-  },
-  {
-    "action": "buy-lv4",
-    "when": {
-      "coin": {
-        "op": ">=",
-        "value": 250
-      },
-      "level": {
-        "op": "==",
-        "value": 3
-      },
-      "condition": {
-        "op": "==",
-        "value": "normal"
-      }
-    }
-  },
-  {
-    "action": "buy-lv5",
-    "when": {
-      "coin": {
-        "op": ">=",
-        "value": 300
-      },
-      "level": {
-        "op": "==",
-        "value": 4
-      },
-      "condition": {
-        "op": "==",
-        "value": "normal"
-      }
-    }
+    ]
   }
 ]

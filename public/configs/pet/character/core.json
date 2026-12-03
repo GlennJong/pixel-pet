@@ -23,8 +23,42 @@
       "atlasId": "pet_character_afk"
     },
     {
-      "value": 1,
-      "atlasId": "pet_character_afk"
+      "value": 4,
+      "atlasId": "pet_character_afk",
+      "actions": {
+        "buy": {
+          "animationSet": {
+            "default": [
+              "idle-left",
+              "idle-right"
+            ],
+            "condition:normal": [
+              "idle-left",
+              "idle-right"
+            ],
+            "condition:sleep": [
+              "wake-up",
+              "idle-left",
+              "idle-right",
+              "lay-down"
+            ],
+            "condition:death": [
+              "egg"
+            ]
+          },
+          "dialogues": [
+            {
+              "sentences": [
+                {
+                  "portrait": "face-normal",
+                  "scriptId": "action.buy-lv5"
+                }
+              ],
+              "priority": 2
+            }
+          ]
+        }
+      }
     }
   ],
   "idleActions": {
@@ -383,7 +417,7 @@
         }
       ]
     },
-    "buy-lv1": {
+    "buy": {
       "animationSet": {
         "default": [
           "idle-left",
@@ -408,135 +442,7 @@
           "sentences": [
             {
               "portrait": "face-normal",
-              "scriptId": "action.buy-lv1"
-            }
-          ],
-          "priority": 2
-        }
-      ]
-    },
-    "buy-lv2": {
-      "animationSet": {
-        "default": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:normal": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:sleep": [
-          "wake-up",
-          "idle-left",
-          "idle-right",
-          "lay-down"
-        ],
-        "condition:death": [
-          "egg"
-        ]
-      },
-      "dialogues": [
-        {
-          "sentences": [
-            {
-              "portrait": "face-normal",
-              "scriptId": "action.buy-lv2"
-            }
-          ],
-          "priority": 2
-        }
-      ]
-    },
-    "buy-lv3": {
-      "animationSet": {
-        "default": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:normal": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:sleep": [
-          "wake-up",
-          "idle-left",
-          "idle-right",
-          "lay-down"
-        ],
-        "condition:death": [
-          "egg"
-        ]
-      },
-      "dialogues": [
-        {
-          "sentences": [
-            {
-              "portrait": "face-normal",
-              "scriptId": "action.buy-lv3"
-            }
-          ],
-          "priority": 2
-        }
-      ]
-    },
-    "buy-lv4": {
-      "animationSet": {
-        "default": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:normal": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:sleep": [
-          "wake-up",
-          "idle-left",
-          "idle-right",
-          "lay-down"
-        ],
-        "condition:death": [
-          "egg"
-        ]
-      },
-      "dialogues": [
-        {
-          "sentences": [
-            {
-              "portrait": "face-normal",
-              "scriptId": "action.buy-lv4"
-            }
-          ],
-          "priority": 2
-        }
-      ]
-    },
-    "buy-lv5": {
-      "animationSet": {
-        "default": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:normal": [
-          "idle-left",
-          "idle-right"
-        ],
-        "condition:sleep": [
-          "wake-up",
-          "idle-left",
-          "idle-right",
-          "lay-down"
-        ],
-        "condition:death": [
-          "egg"
-        ]
-      },
-      "dialogues": [
-        {
-          "sentences": [
-            {
-              "portrait": "face-normal",
-              "scriptId": "action.buy-lv5"
+              "scriptId": "action.buy"
             }
           ],
           "priority": 2

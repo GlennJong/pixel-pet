@@ -9,21 +9,26 @@ import {
 import { ActionDef, ActionConditionRule, AutoActionWhen } from "../types";
 import { resolveCharacter } from "../utils/resolveCharacter";
 import { DEFAULT_QUEUE_MODE, QueueMode } from "@/game/gameConfig/types";
+import { expandEach, Params } from "@/game/gameConfig/params";
 
 interface AutoActionRule {
   action: string;
   when: AutoActionWhen;
   queue?: QueueMode;
+  /** Rows: the rule acts once per row, the row as the task's params. */
+  each?: Params[];
+  params?: Params;
   parsedWhen?: Record<string, any>;
 }
 
-export type AutoActionTrigger = (action: string, queue: QueueMode) => void;
+export type AutoActionTrigger = (action: string, queue: QueueMode, params?: Params) => void;
 
 /**
  * Watches the runtime values pet.autoActions names, and fires an action the
  * moment one rule matches (hp reaching 0 → die, say). Rules are tried in the
  * order listed and the first that matches fires; it fires once, and again
- * only after it has stopped matching.
+ * only after it has stopped matching. A rule with `each` counts as one rule
+ * per row, so each row fires on its own (buy at level 0, then at level 1).
  */
 export class AutoActionSystem {
   private autoWatchers: {
@@ -34,7 +39,12 @@ export class AutoActionSystem {
   private autoActions: AutoActionRule[] = [];
   private rawActions: Record<string, ActionDef> = {};
   private onTrigger?: AutoActionTrigger;
-  private lastTriggeredAction: string | null = null; // Prevent repeated triggers
+  /**
+   * Where the rule that fired last sits in the (expanded) list; it does not
+   * fire again until it stops matching. A position, not the rule itself:
+   * `reinit` rebuilds the rules, and the same rule must stay the same.
+   */
+  private lastTriggered = -1;
 
   private watcher?: ObservableValue<unknown>;
 
@@ -59,7 +69,7 @@ export class AutoActionSystem {
     const rawAutoActions: AutoActionRule[] = getStaticData(autoActionsKey) || [];
 
     // Pre-parse the rules (e.g. converting numeric values to numbers ahead of time)
-    this.autoActions = rawAutoActions.map((a) => {
+    this.autoActions = expandEach(rawAutoActions).map((a) => {
       const parsedWhen: Record<string, any> = {};
       if (a.when) {
         for (const [k, cond] of Object.entries(a.when)) {
@@ -132,7 +142,7 @@ export class AutoActionSystem {
   }
 
   private checkConditions() {
-    const matchRule = this.autoActions.find((a) => {
+    const matchIndex = this.autoActions.findIndex((a) => {
       const targetWhen = a.parsedWhen || a.when;
       if (!targetWhen) return false;
       return Object.entries(targetWhen).every(([k, cond]) => {
@@ -176,15 +186,16 @@ export class AutoActionSystem {
       });
     });
 
-    if (matchRule) {
-      if (this.lastTriggeredAction !== matchRule.action) {
+    if (matchIndex >= 0) {
+      if (this.lastTriggered !== matchIndex) {
+        const matchRule = this.autoActions[matchIndex];
         if (this.rawActions[matchRule.action]) {
-          this.onTrigger?.(matchRule.action, matchRule.queue ?? DEFAULT_QUEUE_MODE);
+          this.onTrigger?.(matchRule.action, matchRule.queue ?? DEFAULT_QUEUE_MODE, matchRule.params);
         }
-        this.lastTriggeredAction = matchRule.action;
+        this.lastTriggered = matchIndex;
       }
     } else {
-      this.lastTriggeredAction = null;
+      this.lastTriggered = -1;
     }
   }
 

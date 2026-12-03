@@ -94,13 +94,13 @@ export const CATALOG: CatalogGroup[] = [
   {
     id: 'shop',
     label: '購買',
-    description: '升級時的演出，可修改價格與台詞',
-    items: [1, 2, 3, 4, 5].map((lv) => ({
-      label: `升級 Lv${lv}`,
-      actions: [`buy-lv${lv}`],
-      fields: ['animation', 'coin', ...TALK] as CatalogField[],
-      steps: { coin: 10 },
-    })),
+    description: '升級時的演出與台詞',
+    items: [
+      // One action for every level: the price lives in the auto action's
+      // `each` rows, and a level's own line is a character variant. Both
+      // belong to the level page (docs/game/editor/roadmap.md), not here.
+      { label: '升級', actions: ['buy'], fields: ['animation', ...TALK] },
+    ],
   },
   {
     id: 'life',

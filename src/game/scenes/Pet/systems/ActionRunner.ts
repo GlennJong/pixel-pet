@@ -3,6 +3,7 @@ import { ActionEffect, DialogItem, Task } from "../types";
 import { PET_STATIC_KEYS } from "../constants";
 import { resolveCharacter } from "../utils/resolveCharacter";
 import { redirectTask } from "../utils/redirectTask";
+import { resolveParam } from "@/game/gameConfig/params";
 import type { ConditionSystem } from "./ConditionSystem";
 import type { StatSystem } from "./StatSystem";
 
@@ -41,7 +42,7 @@ export interface ActionRunnerDeps {
  *   redirect  – the current condition may swap the action (dead → lock)
  *   resolve   – the action's config, looked up now, at the current variant
  *   play      – the performance; as it starts, together:
- *     effect  –   condition, then stats
+ *     effect  –   condition, then stats; `$name` values read the task's params
  *     say     –   the dialogue, with {{user}} and the effect's amounts filled in
  *   wait      – for both the performance and the dialogue to end
  *   move      – to another scene, when the action says so
@@ -60,7 +61,7 @@ export class ActionRunner {
     const actions = resolveCharacter().actions;
     const { action, user, params } = redirectTask(queued, condition.getConfig(), actions);
     const def = actions[action];
-    const effect = configuredEffect(action);
+    const effect = resolveEffect(configuredEffect(action), params);
 
     try {
       let saying: Promise<void> | undefined;
@@ -86,6 +87,17 @@ export class ActionRunner {
 function configuredEffect(action: string): Effect | undefined {
   const effectsConfig = getStaticData(PET_STATIC_KEYS.EFFECTS) || [];
   return effectsConfig.find((e: any) => e.action === action)?.effect;
+}
+
+/** The effect with each `"$name"` value replaced by the task's param. */
+export function resolveEffect(effect: Effect | undefined, params: Task["params"]): Effect | undefined {
+  if (!effect) return undefined;
+  return Object.fromEntries(
+    Object.entries(effect).map(([key, e]) => [
+      key,
+      { ...(e as ActionEffect), value: resolveParam((e as ActionEffect).value, params) },
+    ]),
+  );
 }
 
 /**

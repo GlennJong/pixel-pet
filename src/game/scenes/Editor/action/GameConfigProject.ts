@@ -1,4 +1,5 @@
 import {
+  ActionConfig,
   AnimationSet,
   conditionChangers,
   expectedConditionCells,
@@ -63,9 +64,16 @@ export class GameConfigProject {
 
   private regenerateConditionCells() {
     const changers = conditionChangers(this.files);
-    const sections: Section[] = ['idleActions', 'actions'];
-    for (const section of sections) {
-      for (const [name, def] of Object.entries(this.files.character[section])) {
+    const { character } = this.files;
+    // The root's actions and every variant's overrides: a variant's `buy`
+    // bridges sleep the same way the root's does.
+    const maps: [Section, Record<string, ActionConfig> | undefined][] = [
+      ['idleActions', character.idleActions],
+      ['actions', character.actions],
+      ...(character.variants ?? []).map((v) => ['actions', v.actions] as [Section, Record<string, ActionConfig> | undefined]),
+    ];
+    for (const [section, map] of maps) {
+      for (const [name, def] of Object.entries(map ?? {})) {
         const cells = expectedConditionCells(this.files, section, name, def.animationSet.default, changers);
         if (cells) def.animationSet = ordered({ ...def.animationSet, ...cells });
       }
