@@ -18,12 +18,28 @@ export type CatalogField =
   | 'dialogue'
   | 'portrait';
 
+/**
+ * A number that is not an action's effect:
+ *
+ *   drift    how much `stat` changes each tick while in `condition`
+ *            (conditions.json)
+ *   trigger  the value of `stat` at which the auto action for `action`
+ *            fires (autoActions.json); its comparison stays as written.
+ *            `below` / `above` name another trigger it must stay under or
+ *            over: dying at a value revival also fires at would loop forever.
+ */
+export type NumberField =
+  | { kind: 'drift'; label: string; condition: string; stat: string }
+  | { kind: 'trigger'; label: string; action: string; stat: string; step?: number; below?: string; above?: string };
+
 export interface CatalogItem {
   label: string;
+  /** The actions it edits; also what its cell plays in the item list. */
   actions: string[];
   fields: CatalogField[];
   /** How much one ◀/▶ press changes a stat. Absent: 1. */
   steps?: Partial<Record<'hp' | 'coin', number>>;
+  numbers?: NumberField[];
 }
 
 /**
@@ -112,6 +128,26 @@ export const CATALOG: CatalogGroup[] = [
       // redirect). The user only ever sees it as "how the pet looks dead".
       { label: '死亡中', actions: ['lock'], fields: ['animation', ...TALK] },
       { label: '復活', actions: ['revive'], fields: ['animation', ...TALK] },
+    ],
+  },
+  {
+    id: 'numbers',
+    label: '數值',
+    description: '生命的增減速度，與死亡、復活的門檻',
+    items: [
+      { label: '平時', actions: pair('stand'), fields: [], numbers: [
+        { kind: 'drift', label: '生命增減', condition: 'normal', stat: 'hp' },
+      ] },
+      { label: '睡覺中', actions: ['sleep'], fields: [], numbers: [
+        { kind: 'drift', label: '生命增減', condition: 'sleep', stat: 'hp' },
+      ] },
+      { label: '死亡', actions: ['die'], fields: [], numbers: [
+        { kind: 'trigger', label: '死亡門檻', action: 'die', stat: 'hp', step: 10, below: 'revive' },
+      ] },
+      { label: '復活', actions: ['revive'], fields: [], numbers: [
+        { kind: 'drift', label: '死亡中增減', condition: 'death', stat: 'hp' },
+        { kind: 'trigger', label: '復活門檻', action: 'revive', stat: 'hp', step: 10, above: 'die' },
+      ] },
     ],
   },
 ];

@@ -9,7 +9,7 @@ import {
   TextEditScreen,
 } from '../screens';
 import { findGroup, findItem, performanceChoices, portraitChoices } from '../action/rows';
-import { CATALOG, portraitLabel } from '../action/catalog';
+import { CATALOG, NumberField, portraitLabel } from '../action/catalog';
 import type { EditableStat, GameConfigProject } from '../action/GameConfigProject';
 import {
   EditorContext,
@@ -246,6 +246,21 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
       'adjust-stat': (ctx, e: { action: string; stat: EditableStat; delta: number }) => {
         const cfg = config(ctx);
         cfg.setEffect(e.action, e.stat, (cfg.effect(e.action, e.stat) ?? 0) + e.delta);
+        ctx.screen<ActionFormScreen>()?.refresh();
+      },
+      'adjust-number': (ctx, e: { field: NumberField; delta: number }) => {
+        const cfg = config(ctx);
+        const f = e.field;
+        if (f.kind === 'drift') {
+          cfg.setDrift(f.condition, f.stat, (cfg.drift(f.condition, f.stat)?.change ?? 0) + e.delta);
+        } else {
+          let value = (cfg.trigger(f.action, f.stat)?.value ?? 0) + e.delta;
+          const under = f.below ? cfg.trigger(f.below, f.stat)?.value : undefined;
+          const over = f.above ? cfg.trigger(f.above, f.stat)?.value : undefined;
+          if (under !== undefined) value = Math.min(value, under - 1);
+          if (over !== undefined) value = Math.max(value, over + 1);
+          cfg.setTrigger(f.action, f.stat, value);
+        }
         ctx.screen<ActionFormScreen>()?.refresh();
       },
       'open-portrait': (ctx, action: string) => {

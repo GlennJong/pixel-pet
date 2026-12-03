@@ -111,6 +111,50 @@ export class GameConfigProject {
     entry.effect[stat] = delta < 0 ? { method: 'sub', value: -delta } : { method: 'add', value: delta };
   }
 
+  // ── Numbers outside effects ──────────────────────────────────────────────
+
+  /** How `stat` changes each tick while in `condition`: signed, and the tick in ms. */
+  drift(condition: string, stat: string): { change: number; interval: number } | undefined {
+    const d = this.driftEntry(condition, stat);
+    if (!d) return undefined;
+    const value = Number(d.value);
+    return { change: d.method === 'sub' ? -value : value, interval: Number(d.interval) };
+  }
+
+  /** Change the amount per tick; the tick stays. Only a drift the condition has. */
+  setDrift(condition: string, stat: string, change: number) {
+    const d = this.driftEntry(condition, stat);
+    if (!d) throw new Error(`"${condition}" has no ${stat} drift`);
+    d.method = change < 0 ? 'sub' : 'add';
+    d.value = Math.abs(change);
+  }
+
+  /** The `stat` test of the auto action for `action`: its comparison and value. */
+  trigger(action: string, stat: string): { op: string; value: number } | undefined {
+    const test = this.triggerEntry(action, stat);
+    return test ? { op: test.op, value: Number(test.value) } : undefined;
+  }
+
+  /** Move the threshold, kept within the stat's range so it can still be reached. */
+  setTrigger(action: string, stat: string, value: number) {
+    const test = this.triggerEntry(action, stat);
+    if (!test) throw new Error(`No auto action for "${action}" tests ${stat}`);
+    const range = this.files.stats.find((s) => s.id === stat);
+    test.value = Math.min(range?.max ?? Infinity, Math.max(range?.min ?? -Infinity, value));
+  }
+
+  private driftEntry(condition: string, stat: string) {
+    const d = this.files.conditions[condition]?.[stat];
+    return d && typeof d === 'object' && 'method' in d
+      ? (d as { method: 'add' | 'sub'; value: number | string; interval: number })
+      : undefined;
+  }
+
+  private triggerEntry(action: string, stat: string) {
+    // A rule with rows is a table, not one threshold; it is the level page's.
+    return this.files.autoActions.find((a) => a.action === action && !a.each)?.when[stat];
+  }
+
   // ── Dialogue ─────────────────────────────────────────────────────────────
 
   /** The action's first line, which is the one the basic editor edits. */

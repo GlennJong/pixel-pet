@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { makeFocusable } from '@/game/ui/focus';
 import { DialoguePart, DialoguePreview, DIALOGUE_HEIGHT, Stepper } from '../../elements';
-import { CatalogItem } from '../../action/catalog';
+import { CatalogItem, NumberField } from '../../action/catalog';
 import type { EditableStat, GameConfigProject } from '../../action/GameConfigProject';
 import { COLORS, BUTTON_BAR_HEIGHT, TITLE_HEIGHT } from '../../constants';
 import { BaseScreen, NavHost } from '../BaseScreen';
@@ -11,6 +11,7 @@ const ROW_H = 14;
 const ROW_GAP = 2;
 
 const STAT_LABEL: Record<EditableStat, string> = { hp: '生命', coin: '金錢' };
+const signed = (v: number) => (v > 0 ? `+${v}` : String(v));
 const SIDE_LABEL: Record<string, string> = { left: '左', right: '右' };
 /** Who {{user}} is while previewing a line. */
 const SAMPLE_USER = '觀眾';
@@ -18,6 +19,7 @@ const SAMPLE_USER = '觀眾';
 type Row =
   | { key: string; kind: 'anim'; action: string; view: Stepper; top: number; height: number }
   | { key: string; kind: EditableStat; view: Stepper; top: number; height: number }
+  | { key: string; kind: 'number'; field: NumberField; view: Stepper; top: number; height: number }
   | { key: 'dialogue'; kind: 'dialogue'; view: DialoguePreview; top: number; height: number };
 
 /**
@@ -41,6 +43,7 @@ type Row =
  *   'open-portrait'  (action: string)
  *   'open-text'      (action: string)
  *   'adjust-stat'    ({ action, stat, delta })
+ *   'adjust-number'  ({ field, delta })
  *   'cancel'
  */
 export class ActionFormScreen extends BaseScreen {
@@ -90,6 +93,11 @@ export class ActionFormScreen extends BaseScreen {
       const top = place(ROW_H);
       this.rows.push({ key: stat, kind: stat, view: new Stepper(scene, PAD, top, rowW, ROW_H, STAT_LABEL[stat]), top, height: ROW_H });
     }
+    (item.numbers ?? []).forEach((field, i) => {
+      const top = place(ROW_H);
+      const view = new Stepper(scene, PAD, top, rowW, ROW_H, field.label);
+      this.rows.push({ key: `number:${i}`, kind: 'number', field, view, top, height: ROW_H });
+    });
     if (item.fields.includes('dialogue') && project.dialogue(this.main)) {
       const top = place(DIALOGUE_HEIGHT);
       const view = new DialoguePreview(scene, PAD, top, rowW, project.characterAtlasId);
@@ -121,12 +129,23 @@ export class ActionFormScreen extends BaseScreen {
     for (const row of this.rows) {
       if (row.kind === 'anim') row.view.setValue(this.project.animation(row.action).join(' ▸ '));
       else if (row.kind === 'dialogue') row.view.setLine(line?.portrait ?? '', line?.text ?? '', this.sample);
+      else if (row.kind === 'number') row.view.setValue(this.numberText(row.field));
       else {
         const v = this.project.effect(this.main, row.kind);
-        row.view.setValue(v === undefined ? '—' : v > 0 ? `+${v}` : String(v));
+        row.view.setValue(v === undefined ? '—' : signed(v));
       }
     }
     this.redraw();
+  }
+
+  /** "+1 / 5秒", "≤ 0". */
+  private numberText(field: NumberField): string {
+    if (field.kind === 'drift') {
+      const d = this.project.drift(field.condition, field.stat);
+      return d ? `${signed(d.change)} / ${d.interval / 1000}秒` : '—';
+    }
+    const t = this.project.trigger(field.action, field.stat);
+    return t ? `${t.op} ${t.value}` : '—';
   }
 
   /** A line's placeholders filled the way the game fills them. */
@@ -153,6 +172,9 @@ export class ActionFormScreen extends BaseScreen {
     if (row.kind === 'hp' || row.kind === 'coin') {
       const step = this.item.steps?.[row.kind] ?? 1;
       this.emit('adjust-stat', { action: this.main, stat: row.kind, delta: delta * step });
+    } else if (row.kind === 'number') {
+      const step = row.field.kind === 'trigger' ? row.field.step ?? 1 : 1;
+      this.emit('adjust-number', { field: row.field, delta: delta * step });
     } else if (row.kind === 'dialogue') {
       const part = delta > 0 ? 'text' : 'face';
       if (part === this.part) return;

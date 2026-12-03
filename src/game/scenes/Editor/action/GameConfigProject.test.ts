@@ -161,3 +161,41 @@ describe('catalog', () => {
   });
 
 });
+
+describe('GameConfigProject: numbers outside effects', () => {
+  it('reads and writes a condition drift, keeping its tick', () => {
+    const p = fresh();
+    expect(p.drift('normal', 'hp')).toEqual({ change: -1, interval: 5000 });
+    p.setDrift('normal', 'hp', -3);
+    expect(p.drift('normal', 'hp')).toEqual({ change: -3, interval: 5000 });
+    p.setDrift('normal', 'hp', 2);
+    expect(p.snapshot().conditions.normal.hp).toEqual({ method: 'add', value: 2, interval: 5000 });
+    expect(problems(p)).toEqual([]);
+  });
+
+  it('moves a trigger threshold within the stat range', () => {
+    const p = fresh();
+    expect(p.trigger('die', 'hp')).toEqual({ op: '<=', value: 0 });
+    p.setTrigger('die', 'hp', 20);
+    expect(p.trigger('die', 'hp')).toEqual({ op: '<=', value: 20 });
+    p.setTrigger('revive', 'hp', 500);
+    expect(p.trigger('revive', 'hp')?.value).toBe(100);
+    expect(problems(p)).toEqual([]);
+  });
+
+  it('leaves a rule with rows alone', () => {
+    expect(fresh().trigger('buy', 'coin')).toBeUndefined();
+  });
+});
+
+describe('catalog numbers', () => {
+  it('points at drifts and triggers that exist', () => {
+    const p = fresh();
+    const fields = CATALOG.flatMap((g) => g.items.flatMap((i) => i.numbers ?? []));
+    expect(fields.length).toBeGreaterThan(0);
+    for (const f of fields) {
+      if (f.kind === 'drift') expect(p.drift(f.condition, f.stat)).toBeDefined();
+      else expect(p.trigger(f.action, f.stat)).toBeDefined();
+    }
+  });
+});
