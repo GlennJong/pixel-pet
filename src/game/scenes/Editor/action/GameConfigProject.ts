@@ -1,5 +1,7 @@
 import {
   ActionConfig,
+  AtlasRole,
+  atlasRoles,
   AnimationSet,
   conditionChangers,
   expectedConditionCells,
@@ -32,6 +34,11 @@ export class GameConfigProject {
 
   snapshot(): GameConfigFiles {
     return structuredClone(this.files);
+  }
+
+  /** What an atlas is for, read off the configs that use it. */
+  atlasRole(atlasId: string): AtlasRole | undefined {
+    return atlasRoles(this.files).get(atlasId);
   }
 
   /** The atlas the character's animations come from. */

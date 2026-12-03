@@ -19,6 +19,7 @@ import {
 } from './types';
 import { ButtonConfig } from '../elements';
 import { buildPresetSpritesFromImages } from '../utils/smartInput';
+import { conformRepeat } from '../utils/spriteFields';
 import { deleteImages } from '../utils/imageLibrary';
 import { LibraryProceedPayload } from '../types';
 
@@ -89,6 +90,27 @@ function prepareSprites(ctx: EditorContext) {
     skippedImageCount: preset.skippedImageCount,
     detectedKeys: preset.detectedKeys,
   });
+}
+
+/**
+ * Bring every sprite within the atlas's playback rule, and say so when that
+ * changed any: a character's loop becomes one play (a performance would skip
+ * it), a room's sprite always loops (it is placed once and left showing).
+ */
+function conformSprites(ctx: EditorContext) {
+  const playback = ctx.playback();
+  let changed = 0;
+  ctx.data.sprites = ctx.data.sprites.map((sp) => {
+    const repeat = conformRepeat(sp.repeat, playback);
+    if (repeat === sp.repeat) return sp;
+    changed += 1;
+    return { ...sp, repeat };
+  });
+  if (changed === 0) return;
+  ctx.banner(
+    playback === 'finite' ? `${changed} 個動畫改為播放1次：角色動畫不能循環` : `${changed} 個動畫改為循環：房間動畫必須循環`,
+    false,
+  );
 }
 
 // ── Basic editor helpers ─────────────────────────────────────────────────────
@@ -440,8 +462,9 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
     shortcuts: { Escape: 'back' },
     build: (ctx) => {
       prepareSprites(ctx);
+      conformSprites(ctx);
       return new SpriteEditScreen(
-        ctx.scene, ctx.width, ctx.height, ctx.data.images, ctx.data.sprites, navHost(ctx),
+        ctx.scene, ctx.width, ctx.height, ctx.data.images, ctx.data.sprites, navHost(ctx), ctx.playback(),
       );
     },
     actions: {

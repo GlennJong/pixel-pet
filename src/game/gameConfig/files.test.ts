@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { changedFiles, GAME_CONFIG_FILES, getPath, setPath } from './files';
+import { atlasRoles, playbackOf } from './roles';
 import { loadShippedConfig, readPublicJson } from './shipped.testkit';
 
 const shipped = loadShippedConfig();
@@ -24,5 +25,21 @@ describe('config files', () => {
     const obj: Record<string, unknown> = {};
     setPath(obj, 'locales.zh-tw', { a: 1 });
     expect(getPath(obj, 'locales.zh-tw')).toEqual({ a: 1 });
+  });
+});
+
+describe('atlas roles', () => {
+  it('reads each atlas role off the configs', () => {
+    const roles = atlasRoles(shipped);
+    expect(roles.get(shipped.character.atlasId)).toBe('character');
+    expect(roles.get(shipped.room.atlasId)).toBe('room');
+    expect(roles.get(shipped.header.atlasId)).toBe('header');
+  });
+
+  it('maps roles to playback rules', () => {
+    expect(playbackOf('character')).toBe('finite');
+    expect(playbackOf('room')).toBe('loop');
+    expect(playbackOf('header')).toBe('free');
+    expect(playbackOf(undefined)).toBe('free');
   });
 });

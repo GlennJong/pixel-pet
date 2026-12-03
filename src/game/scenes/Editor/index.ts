@@ -21,6 +21,8 @@ import {
   GAME_CONFIG_KEYS,
   GameConfigFiles,
   IntegrityViolation,
+  Playback,
+  playbackOf,
 } from '@/game/gameConfig';
 import { AtlasEntry } from '@/game/assets';
 import { COLORS, FONT_CJK, BANNER_AUTOHIDE_MS, hex } from './constants';
@@ -170,6 +172,7 @@ export default class EditorScene extends Scene implements EditorApp {
           get selectedAtlas() { return self.selectedAtlas; },
           config: this.config,
           characterAnimations: () => this.characterAnimations(),
+          playback: () => this.playback(),
           app: this,
           exitEditor: () => void this.exitEditor(),
           transition: (work) => this.runTransition(work),
@@ -417,6 +420,11 @@ export default class EditorScene extends Scene implements EditorApp {
   }
 
   // ── Private ────────────────────────────────────────────────────────────────
+
+  private playback(): Playback {
+    const atlasId = this.selectedAtlas?.atlasId;
+    return atlasId && this.config ? playbackOf(this.config.atlasRole(atlasId)) : 'free';
+  }
 
   /** Animation names in the character's atlas, in the order the atlas lists them. */
   private characterAnimations(): string[] {

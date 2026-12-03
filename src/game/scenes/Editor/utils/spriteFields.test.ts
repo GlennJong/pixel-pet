@@ -11,8 +11,7 @@ import {
   stepDelay,
   stepRepeat,
   stepSpeed,
-  stripSlotCount,
-} from './spriteFields';
+  stripSlotCount, conformRepeat, defaultRepeat, repeatSteps } from './spriteFields';
 import type { ImageItem, SpriteData } from '../types';
 
 const img = (id: string, width: number, height: number): ImageItem =>
@@ -113,5 +112,28 @@ describe('preview sizing', () => {
     expect(stripSlotCount(138, 40, 4)).toBe(3);
     expect(stripSlotCount(300, 40, 4)).toBe(5);
     expect(stripSlotCount(40, 72, 4)).toBe(1);
+  });
+});
+
+describe('playback rules', () => {
+  it('never offers 循環 on a character atlas', () => {
+    expect(repeatSteps('finite')).not.toContain(-1);
+    expect(stepRepeat(5, 1, 'finite')).toBe(5);
+    expect(stepRepeat(-1, -1, 'finite')).toBe(0);
+    expect(stepRepeat(5, 1, 'free')).toBe(-1);
+  });
+
+  it('starts a new sprite once on a character atlas, looping elsewhere', () => {
+    expect(defaultRepeat('finite')).toBe(0);
+    expect(defaultRepeat('loop')).toBe(-1);
+    expect(defaultRepeat('free')).toBe(-1);
+  });
+
+  it('conforms a repeat to the rule', () => {
+    expect(conformRepeat(-1, 'finite')).toBe(0);
+    expect(conformRepeat(2, 'finite')).toBe(2);
+    expect(conformRepeat(0, 'loop')).toBe(-1);
+    expect(conformRepeat(-1, 'free')).toBe(-1);
+    expect(conformRepeat(3, 'free')).toBe(3);
   });
 });

@@ -1,3 +1,4 @@
+import type { Playback } from '@/game/gameConfig/roles';
 import { ImageItem, SpriteData } from '../types';
 
 /**
@@ -30,12 +31,32 @@ export function repeatLabel(repeat: number): string {
   return repeat < 0 ? '循環' : `${repeat + 1}次`;
 }
 
-export function stepRepeat(repeat: number, delta: number): number {
-  const at = REPEAT_STEPS.indexOf(repeat as (typeof REPEAT_STEPS)[number]);
+/** The plays an atlas may offer: a character's must end, so no 循環. */
+export function repeatSteps(playback: Playback = 'free'): readonly number[] {
+  return playback === 'finite' ? REPEAT_STEPS.filter((r) => r >= 0) : REPEAT_STEPS;
+}
+
+export function stepRepeat(value: number, delta: number, playback: Playback = 'free'): number {
+  const steps = repeatSteps(playback);
+  // A loop on a character atlas counts as once, not as the far end.
+  const repeat = conformRepeat(value, playback);
+  const at = steps.indexOf(repeat);
   // A value off the list (hand-edited data) steps from the nearest end.
-  const from = at >= 0 ? at : repeat < 0 ? REPEAT_STEPS.length - 1 : 0;
-  const next = Math.max(0, Math.min(REPEAT_STEPS.length - 1, from + Math.sign(delta)));
-  return REPEAT_STEPS[next];
+  const from = at >= 0 ? at : repeat < 0 ? steps.length - 1 : 0;
+  const next = Math.max(0, Math.min(steps.length - 1, from + Math.sign(delta)));
+  return steps[next];
+}
+
+/** What a new sprite starts with: once for a character, looping otherwise. */
+export function defaultRepeat(playback: Playback = 'free'): number {
+  return playback === 'finite' ? 0 : -1;
+}
+
+/** `repeat` brought within the atlas's rule: a loop becomes once, or anything a loop. */
+export function conformRepeat(repeat: number, playback: Playback = 'free'): number {
+  if (playback === 'finite') return repeat < 0 ? 0 : repeat;
+  if (playback === 'loop') return -1;
+  return repeat;
 }
 
 /** A frame rate within the range the editor offers, kept to a sane precision. */

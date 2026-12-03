@@ -1,3 +1,4 @@
+import type { Playback } from '@/game/gameConfig/roles';
 import Phaser from 'phaser';
 import { ButtonConfig } from '../elements';
 import { Focusable } from '@/game/ui/focus';
@@ -147,6 +148,11 @@ export interface EditorContext {
    * opens on the sprite picker instead.
    */
   readonly config: GameConfigProject | undefined;
+  /**
+   * The playback rule of the atlas open in the sprite editor: `finite` for
+   * the character's, `loop` for the room's, `free` otherwise.
+   */
+  playback(): Playback;
   /** Animation names in the character's atlas — what a segment can be set to. */
   characterAnimations(): string[];
   readonly app: EditorApp;
