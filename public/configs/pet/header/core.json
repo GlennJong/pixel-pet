@@ -55,42 +55,6 @@
     },
     {
       "animation": {
-        "selected": "write-selected",
-        "unselected": "write-unselected"
-      },
-      "action": {
-        "default": "work",
-        "condition:normal": "work",
-        "condition:sleep": "work",
-        "condition:death": "lock"
-      }
-    },
-    {
-      "animation": {
-        "selected": "write-selected",
-        "unselected": "write-unselected"
-      },
-      "action": {
-        "default": "work",
-        "condition:normal": "work",
-        "condition:sleep": "work",
-        "condition:death": "lock"
-      }
-    },
-    {
-      "animation": {
-        "selected": "write-selected",
-        "unselected": "write-unselected"
-      },
-      "action": {
-        "default": "work",
-        "condition:normal": "work",
-        "condition:sleep": "work",
-        "condition:death": "lock"
-      }
-    },
-    {
-      "animation": {
         "selected": "sleep-selected",
         "unselected": "sleep-unselected"
       },
