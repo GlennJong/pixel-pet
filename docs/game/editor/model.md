@@ -22,20 +22,22 @@ Nothing has a save button: leaving applies.
   config files that differ from the shipped ones, named after their path
   (`pet_character_core.json` → `configs/pet/character/core.json`).
 
-## Atlas roles
+## Playback by use
 
-An atlas's role is read off the configs that use it
-([gameConfig/roles.ts](../../../src/game/gameConfig/roles.ts)) and sets its
-playback rule in the sprite editor:
+Each sprite's plays follow how the configs use it
+([gameConfig/playback.ts](../../../src/game/gameConfig/playback.ts); the
+rules are in the Pet model):
 
-| Role | Rule | Sprite editor |
-|---|---|---|
-| character (and its `face-*`) | finite | plays 1次…6次, no 循環; new: 1次 |
-| room | loop | no plays field; always 循環 |
-| header, dialogue box, other | free | as is |
+| Use | Sprite editor |
+|---|---|
+| performance part | plays 1次…6次, no 循環 |
+| room scenery, header art | 循環, greyed |
+| anything else | free |
 
-Sprites outside the rule are brought in line on opening, with a notice.
-`repeatDelay` is kept in the data but not shown.
+A new sprite starts at 1次 in an atlas that holds performances, otherwise
+looping. Sprites outside their rule are brought in line on opening, with a
+notice. The performance picker offers no looping animation. `repeatDelay` is
+kept in the data but not shown.
 
 ## Basic editor
 

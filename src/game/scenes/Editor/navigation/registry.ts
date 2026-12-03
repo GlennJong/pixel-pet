@@ -93,24 +93,19 @@ function prepareSprites(ctx: EditorContext) {
 }
 
 /**
- * Bring every sprite within the atlas's playback rule, and say so when that
- * changed any: a character's loop becomes one play (a performance would skip
- * it), a room's sprite always loops (it is placed once and left showing).
+ * Bring every sprite within the rule its use sets, and say so when that
+ * changed any: a looping performance part becomes one play (a performance
+ * would skip it), scenery or an icon that stops becomes a loop.
  */
 function conformSprites(ctx: EditorContext) {
-  const playback = ctx.playback();
   let changed = 0;
   ctx.data.sprites = ctx.data.sprites.map((sp) => {
-    const repeat = conformRepeat(sp.repeat, playback);
+    const repeat = conformRepeat(sp.repeat, ctx.spritePlayback(sp.prefix));
     if (repeat === sp.repeat) return sp;
     changed += 1;
     return { ...sp, repeat };
   });
-  if (changed === 0) return;
-  ctx.banner(
-    playback === 'finite' ? `${changed} 個動畫改為播放1次：角色動畫不能循環` : `${changed} 個動畫改為循環：房間動畫必須循環`,
-    false,
-  );
+  if (changed > 0) ctx.banner(`${changed} 個動畫的播放次數已依用途調整`, false);
 }
 
 // ── Basic editor helpers ─────────────────────────────────────────────────────
@@ -323,7 +318,7 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
       const item = findItem(p.group, p.item);
       return new PreviewGridScreen(
         ctx.scene, ctx.width, ctx.height, `${item?.label ?? ''} › 演出`, cfg.characterAtlasId,
-        performanceChoices(ctx.characterAnimations(), cfg.animation(p.action)).map((a) => ({ id: a, parts: [a] })),
+        performanceChoices(ctx.characterAnimations(), cfg.animation(p.action), ctx.characterLoops()).map((a) => ({ id: a, parts: [a] })),
         { ordered: cfg.animation(p.action) },
         navHost(ctx),
       );
@@ -479,7 +474,8 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
       prepareSprites(ctx);
       conformSprites(ctx);
       return new SpriteEditScreen(
-        ctx.scene, ctx.width, ctx.height, ctx.data.images, ctx.data.sprites, navHost(ctx), ctx.playback(),
+        ctx.scene, ctx.width, ctx.height, ctx.data.images, ctx.data.sprites, navHost(ctx),
+        (prefix) => ctx.spritePlayback(prefix), ctx.newSpriteRepeat(),
       );
     },
     actions: {

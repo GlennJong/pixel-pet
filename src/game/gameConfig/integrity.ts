@@ -2,6 +2,7 @@ import type { ActionConfig, AtlasLookup, GameConfigFiles } from './types';
 import { QUEUE_MODES } from './types';
 import { branchKey, conditionChangers, expectedConditionCells, Section } from './rules';
 import { expandEach, paramName, Params } from './params';
+import { playbackUses } from './playback';
 
 /**
  * The game config must form a closed loop: every name one file uses is
@@ -105,13 +106,21 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     }
   }
 
-  // A character animation is a step of a performance: the pet waits for it
-  // to end before the next step, the line, the next task. A loop never ends
-  // (playAnimation skips it at once), so it would show for no time at all;
-  // anything that should keep going is a state branch the idle replays.
-  for (const atlasId of characterAtlases) {
-    for (const [p, repeat] of atlas(atlasId)?.repeats ?? []) {
-      if (repeat < 0) fail('animation-playback', `${atlasId}: ${p} loops; a character animation must end`);
+  // How an animation repeats follows its use (gameConfig/playback.ts). A
+  // performance part must end — the pet waits for it, and a loop would be
+  // skipped at once; anything placed and left showing must loop. One
+  // animation cannot be both.
+  for (const [atlasId, byPrefix] of playbackUses(files)) {
+    const repeats = atlas(atlasId)?.repeats;
+    if (!repeats) continue;
+    for (const [p, uses] of byPrefix) {
+      const end = uses.find((u) => u.rule === 'end');
+      const loop = uses.find((u) => u.rule === 'loop');
+      const repeat = repeats.get(p);
+      if (end && loop) fail('animation-playback', `${atlasId}: ${p} is a performance (${end.where}) and must also loop (${loop.where})`);
+      else if (repeat === undefined) continue;
+      else if (end && repeat < 0) fail('animation-playback', `${atlasId}: ${p} loops; a performance part (${end.where}) must end`);
+      else if (loop && repeat !== -1) fail('animation-playback', `${atlasId}: ${p} must loop (${loop.where})`);
     }
   }
 
@@ -281,9 +290,6 @@ export function checkGameConfig(files: GameConfigFiles, atlas: AtlasLookup): Int
     for (const s of room.variants) {
       for (const p of [s.background, s.back, s.front, ...(s.extras ?? []).map((x) => x.animation)]) {
         if (!r.prefixes.has(p)) fail('room-art', `variant ${s.value}: ${p}`);
-        // The room is scenery: placed once and left showing until the variant
-        // changes, so it must loop — a finite one stops on its last frame.
-        else if (r.repeats.get(p) !== -1) fail('animation-playback', `${room.atlasId}: ${p} must loop`);
       }
     }
   }

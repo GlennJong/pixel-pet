@@ -88,4 +88,20 @@ describe('animation-playback reads repeat from the atlas', () => {
   it('fires when room scenery does not loop', () => {
     expect(rules(withRepeat(shipped.room.atlasId, shipped.room.variants[0].background, 0))).toContain('animation-playback');
   });
+
+  it('fires when a header icon does not loop', () => {
+    expect(rules(withRepeat(shipped.header.atlasId, shipped.header.arrow.animation, 0))).toContain('animation-playback');
+  });
+
+  it('lets a portrait loop: only performances must end', () => {
+    expect(rules(withRepeat(shipped.character.atlasId, 'face-normal', -1))).not.toContain('animation-playback');
+  });
+
+  it('fires when one animation is both a performance and scenery', () => {
+    const files = structuredClone(shipped);
+    files.room.atlasId = files.character.atlasId;
+    files.room.variants[0].background = 'eat';
+    expect(checkGameConfig(files, atlas).filter((v) => v.rule === 'animation-playback').map((v) => v.detail).join('\n'))
+      .toContain('eat is a performance');
+  });
 });

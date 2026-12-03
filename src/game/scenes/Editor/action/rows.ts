@@ -25,12 +25,17 @@ export function groupRows(): OptionMenuItem[] {
 
 /**
  * What a performance can be made of: the atlas's animations, without its
- * portraits — a face is shown in the dialogue box, not played by the pet.
- * A face already in `current` stays, so confirming never drops a part the
+ * portraits — a face is shown in the dialogue box, not played by the pet —
+ * and without loops, which a performance would skip (gameConfig/playback.ts).
+ * A part already in `current` stays, so confirming never drops a part the
  * user did not untick.
  */
-export function performanceChoices(animations: readonly string[], current: readonly string[]): string[] {
-  return animations.filter((a) => !isPortrait(a) || current.includes(a));
+export function performanceChoices(
+  animations: readonly string[],
+  current: readonly string[],
+  loops: readonly string[] = [],
+): string[] {
+  return animations.filter((a) => current.includes(a) || (!isPortrait(a) && !loops.includes(a)));
 }
 
 /** The portraits a speaker's face is picked from. */

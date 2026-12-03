@@ -4,10 +4,9 @@ import { PageArrows, PreviewPopup, SpritePreview, Stepper, TitleBar } from '../.
 import { BUTTON_BAR_HEIGHT, COLORS, TITLE_HEIGHT } from '../../constants';
 import { ImageItem, SpriteData } from '../../types';
 import { rebuildSpriteAnimation, removeSpriteAnimation } from '../../utils/spriteAnimation';
-import type { Playback } from '@/game/gameConfig/roles';
 import {
-  defaultRepeat,
   formatFrameSeconds,
+  Playback,
   isStill,
   repeatLabel,
   showsDelay,
@@ -64,6 +63,12 @@ const DISABLED_ALPHA = 0.4;
  * performance moves straight on to its next part (Character.playAnimation).
  */
 const LOOP_HINT = '循環：播不完，演出中會被跳過';
+/** Why a performance part offers no 循環, and why scenery offers nothing else. */
+const RULE_HINT: Record<Playback, string | undefined> = {
+  finite: '用於演出：必須播完，不能循環',
+  loop: '用於佈景或圖示：固定循環',
+  free: undefined,
+};
 /**
  * `repeatDelay` stays in the data but is not offered: too fine a control for
  * the basic editor (docs/game/editor/roadmap.md, B1).
@@ -123,8 +128,10 @@ export class SpriteEditScreen extends BaseScreen {
     images: ImageItem[],
     sprites: SpriteData[],
     navHost: NavHost,
-    /** The atlas's playback rule: a character's cannot loop, a room's always does. */
-    private readonly playback: Playback = 'free',
+    /** What the plays control may offer a sprite, by its prefix (how the configs use it). */
+    private readonly playbackOf: (prefix: string) => Playback = () => 'free',
+    /** What a new sprite's plays start at. */
+    private readonly newRepeat = -1,
   ) {
     super(scene);
     this.sprites = sprites.map((s) => ({ ...s, frames: [...s.frames] }));
@@ -231,7 +238,7 @@ export class SpriteEditScreen extends BaseScreen {
 
   /** A new, empty sprite right after the current one — at the end, from the ＋ slot. */
   addSprite() {
-    const sprite = DEFAULT_SPRITE(defaultRepeat(this.playback));
+    const sprite = DEFAULT_SPRITE(this.newRepeat);
     const at = this.currentSprite ? this.current + 1 : this.sprites.length;
     this.sprites.splice(at, 0, sprite);
     this.current = at;
@@ -293,15 +300,17 @@ export class SpriteEditScreen extends BaseScreen {
   /** The rows the cursor can reach: shown, and not greyed out. */
   private activeFields(): Field[] {
     const sprite = this.currentSprite;
-    return this.visibleFields().filter((f) => !(sprite && isStill(sprite) && STILL_DISABLED.includes(f)));
+    return this.visibleFields().filter((f) => {
+      if (sprite && isStill(sprite) && STILL_DISABLED.includes(f)) return false;
+      // Scenery and icons always loop: shown, greyed, nothing to choose.
+      return !(f === 'repeat' && sprite && this.playbackOf(sprite.prefix) === 'loop');
+    });
   }
 
   private visibleFields(): Field[] {
     const sprite = this.currentSprite;
     return FIELDS.filter((f) => {
       if (HIDDEN_FIELDS.includes(f)) return false;
-      // A room's sprites always loop: nothing to choose.
-      if (f === 'repeat') return this.playback !== 'loop';
       return f !== 'delay' || (sprite !== undefined && showsDelay(sprite.repeat));
     });
   }
@@ -315,7 +324,7 @@ export class SpriteEditScreen extends BaseScreen {
     const field = this.activeFields()[this.row];
     if (!sprite || !field) return;
     if (field === 'freq') sprite.freq = stepSpeed(sprite.freq, delta);
-    else if (field === 'repeat') sprite.repeat = stepRepeat(sprite.repeat, delta, this.playback);
+    else if (field === 'repeat') sprite.repeat = stepRepeat(sprite.repeat, delta, this.playbackOf(sprite.prefix));
     else if (field === 'delay') sprite.repeatDelay = stepDelay(sprite.repeatDelay, delta);
     else return;
     // Stepping 次數 down to 1次 hides 間隔, which may be the row under the cursor.
@@ -454,8 +463,9 @@ export class SpriteEditScreen extends BaseScreen {
     // The title is the sprite's name — except while 循環 is being set, when it
     // says what looping does, since the value alone cannot.
     const active = this.activeFields();
-    const hint = sprite && this.formFocused && active[this.row] === 'repeat' && sprite.repeat < 0;
-    if (hint) this.title.hint(LOOP_HINT);
+    const onRepeat = sprite && this.formFocused && active[this.row] === 'repeat';
+    const hint = onRepeat ? RULE_HINT[this.playbackOf(sprite.prefix)] ?? (sprite.repeat < 0 ? LOOP_HINT : undefined) : undefined;
+    if (hint) this.title.hint(hint);
     else this.title.set(sprite ? sprite.prefix : '新增動畫', sprite ? `${this.current + 1}/${n}` : `${n}`);
 
     for (const { preview, offset } of this.slots) {

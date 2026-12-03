@@ -3,13 +3,13 @@
     "prefix": "arrow",
     "qty": 1,
     "freq": 1,
-    "repeat": 0
+    "repeat": -1
   },
   {
     "prefix": "eat-unselected",
     "qty": 1,
     "freq": 1,
-    "repeat": 0
+    "repeat": -1
   },
   {
     "prefix": "eat-selected",
@@ -21,7 +21,7 @@
     "prefix": "work-unselected",
     "qty": 1,
     "freq": 1,
-    "repeat": 0
+    "repeat": -1
   },
   {
     "prefix": "work-selected",
@@ -33,7 +33,7 @@
     "prefix": "sleep-unselected",
     "qty": 1,
     "freq": 1,
-    "repeat": 0
+    "repeat": -1
   },
   {
     "prefix": "sleep-selected",

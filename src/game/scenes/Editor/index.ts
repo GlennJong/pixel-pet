@@ -21,9 +21,8 @@ import {
   GAME_CONFIG_KEYS,
   GameConfigFiles,
   IntegrityViolation,
-  Playback,
-  playbackOf,
 } from '@/game/gameConfig';
+import { Playback, playbackFor } from './utils/spriteFields';
 import { AtlasEntry } from '@/game/assets';
 import { COLORS, FONT_CJK, BANNER_AUTOHIDE_MS, hex } from './constants';
 import { GameConfigProject } from './action/GameConfigProject';
@@ -172,7 +171,9 @@ export default class EditorScene extends Scene implements EditorApp {
           get selectedAtlas() { return self.selectedAtlas; },
           config: this.config,
           characterAnimations: () => this.characterAnimations(),
-          playback: () => this.playback(),
+          spritePlayback: (prefix) => this.spritePlayback(prefix),
+          newSpriteRepeat: () => (this.editedAtlasHoldsPerformances() ? 0 : -1),
+          characterLoops: () => this.characterLoops(),
           app: this,
           exitEditor: () => void this.exitEditor(),
           transition: (work) => this.runTransition(work),
@@ -421,9 +422,19 @@ export default class EditorScene extends Scene implements EditorApp {
 
   // ── Private ────────────────────────────────────────────────────────────────
 
-  private playback(): Playback {
+  private spritePlayback(prefix: string): Playback {
     const atlasId = this.selectedAtlas?.atlasId;
-    return atlasId && this.config ? playbackOf(this.config.atlasRole(atlasId)) : 'free';
+    return atlasId && this.config ? playbackFor(this.config.playbackRule(atlasId, prefix)) : 'free';
+  }
+
+  private editedAtlasHoldsPerformances(): boolean {
+    const atlasId = this.selectedAtlas?.atlasId;
+    return !!atlasId && !!this.config?.holdsPerformances(atlasId);
+  }
+
+  private characterLoops(): string[] {
+    const atlasId = this.config?.characterAtlasId;
+    return atlasId ? resolveAtlasAnimations(atlasId).filter((a) => (a.repeat ?? 0) < 0).map((a) => a.prefix) : [];
   }
 
   /** Animation names in the character's atlas, in the order the atlas lists them. */

@@ -1,5 +1,16 @@
-import type { Playback } from '@/game/gameConfig/roles';
+import type { PlaybackRule } from '@/game/gameConfig/playback';
 import { ImageItem, SpriteData } from '../types';
+
+/**
+ * What the plays control may offer one sprite, from how the configs use it
+ * (gameConfig/playback.ts): `finite` for a performance part, `loop` for
+ * scenery and header icons, `free` for anything else.
+ */
+export type Playback = 'finite' | 'loop' | 'free';
+
+export function playbackFor(rule: PlaybackRule | undefined): Playback {
+  return rule === 'end' ? 'finite' : rule === 'loop' ? 'loop' : 'free';
+}
 
 /**
  * How a sprite's settings are shown and stepped in the sprite editor — in the
@@ -31,7 +42,7 @@ export function repeatLabel(repeat: number): string {
   return repeat < 0 ? '循環' : `${repeat + 1}次`;
 }
 
-/** The plays an atlas may offer: a character's must end, so no 循環. */
+/** The plays a sprite may offer: a performance part must end, so no 循環. */
 export function repeatSteps(playback: Playback = 'free'): readonly number[] {
   return playback === 'finite' ? REPEAT_STEPS.filter((r) => r >= 0) : REPEAT_STEPS;
 }
@@ -47,12 +58,12 @@ export function stepRepeat(value: number, delta: number, playback: Playback = 'f
   return steps[next];
 }
 
-/** What a new sprite starts with: once for a character, looping otherwise. */
+/** What a sprite starts with under a rule: once for a performance, looping otherwise. */
 export function defaultRepeat(playback: Playback = 'free'): number {
   return playback === 'finite' ? 0 : -1;
 }
 
-/** `repeat` brought within the atlas's rule: a loop becomes once, or anything a loop. */
+/** `repeat` brought within the rule: a loop becomes once, or anything a loop. */
 export function conformRepeat(repeat: number, playback: Playback = 'free'): number {
   if (playback === 'finite') return repeat < 0 ? 0 : repeat;
   if (playback === 'loop') return -1;

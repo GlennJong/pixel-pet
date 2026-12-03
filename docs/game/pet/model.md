@@ -102,10 +102,16 @@ scene transition (`global/transition`).
 
 ## Playback rules
 
-- A character animation must end (`repeat >= 0`): a performance waits for each
+The rule follows how an animation is used, not which atlas holds it
+([gameConfig/playback.ts](../../../src/game/gameConfig/playback.ts)):
+
+- A performance part must end (`repeat >= 0`): a performance waits for each
   part, and a loop would be skipped at once. Anything continuous is a state
   branch the idle replays (see sleep in content.md).
-- Room scenery must loop (`repeat: -1`): it is placed once and never awaited.
+- Room scenery and header art (menu icons, stat icons, arrow) must loop
+  (`repeat: -1`): placed once and never awaited.
+- Portraits, the scene transition and unused animations are free.
+- One animation cannot be both a performance part and looping art.
 - Pausing after an animation is done with frames, not a field.
 
 ## Code map

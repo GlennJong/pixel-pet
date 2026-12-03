@@ -28,6 +28,11 @@ describe('animation choices', () => {
     expect(performanceChoices(all, ['face-sad'])).toEqual(['idle-left', 'walk-left', 'face-sad']);
   });
 
+  it('leaves out loops, unless the performance already has one', () => {
+    expect(performanceChoices(all, [], ['walk-left'])).toEqual(['idle-left']);
+    expect(performanceChoices(all, ['walk-left'], ['walk-left'])).toEqual(['idle-left', 'walk-left']);
+  });
+
   it('offers only the faces as portraits', () => {
     expect(portraitChoices(all)).toEqual(['face-normal', 'face-sad']);
   });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { changedFiles, GAME_CONFIG_FILES, getPath, setPath } from './files';
-import { atlasRoles, playbackOf } from './roles';
+import { playbackRule, playbackUses } from './playback';
 import { loadShippedConfig, readPublicJson } from './shipped.testkit';
 
 const shipped = loadShippedConfig();
@@ -28,18 +28,16 @@ describe('config files', () => {
   });
 });
 
-describe('atlas roles', () => {
-  it('reads each atlas role off the configs', () => {
-    const roles = atlasRoles(shipped);
-    expect(roles.get(shipped.character.atlasId)).toBe('character');
-    expect(roles.get(shipped.room.atlasId)).toBe('room');
-    expect(roles.get(shipped.header.atlasId)).toBe('header');
+describe('playback by use', () => {
+  const uses = playbackUses(shipped);
+
+  it('puts performance parts under end, scenery and header art under loop', () => {
+    expect(playbackRule(uses, shipped.character.atlasId, 'eat')).toBe('end');
+    expect(playbackRule(uses, shipped.room.atlasId, shipped.room.variants[0].background)).toBe('loop');
+    expect(playbackRule(uses, shipped.header.atlasId, shipped.header.arrow.animation)).toBe('loop');
   });
 
-  it('maps roles to playback rules', () => {
-    expect(playbackOf('character')).toBe('finite');
-    expect(playbackOf('room')).toBe('loop');
-    expect(playbackOf('header')).toBe('free');
-    expect(playbackOf(undefined)).toBe('free');
+  it('leaves portraits without a rule', () => {
+    expect(playbackRule(uses, shipped.character.atlasId, 'face-normal')).toBeUndefined();
   });
 });

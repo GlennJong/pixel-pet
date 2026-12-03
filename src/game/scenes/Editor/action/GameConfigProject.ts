@@ -1,7 +1,8 @@
 import {
   ActionConfig,
-  AtlasRole,
-  atlasRoles,
+  playbackRule,
+  PlaybackRule,
+  playbackUses,
   AnimationSet,
   conditionChangers,
   expectedConditionCells,
@@ -36,9 +37,14 @@ export class GameConfigProject {
     return structuredClone(this.files);
   }
 
-  /** What an atlas is for, read off the configs that use it. */
-  atlasRole(atlasId: string): AtlasRole | undefined {
-    return atlasRoles(this.files).get(atlasId);
+  /** The rule an animation is under, from how the configs use it (gameConfig/playback.ts). */
+  playbackRule(atlasId: string, prefix: string): PlaybackRule | undefined {
+    return playbackRule(playbackUses(this.files), atlasId, prefix);
+  }
+
+  /** True when some animation of the atlas is a performance part. */
+  holdsPerformances(atlasId: string): boolean {
+    return [...(playbackUses(this.files).get(atlasId)?.values() ?? [])].some((uses) => uses.some((u) => u.rule === 'end'));
   }
 
   /** The atlas the character's animations come from. */

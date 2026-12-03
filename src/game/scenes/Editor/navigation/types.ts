@@ -1,4 +1,4 @@
-import type { Playback } from '@/game/gameConfig/roles';
+import type { Playback } from '../utils/spriteFields';
 import Phaser from 'phaser';
 import { ButtonConfig } from '../elements';
 import { Focusable } from '@/game/ui/focus';
@@ -149,10 +149,14 @@ export interface EditorContext {
    */
   readonly config: GameConfigProject | undefined;
   /**
-   * The playback rule of the atlas open in the sprite editor: `finite` for
-   * the character's, `loop` for the room's, `free` otherwise.
+   * What the plays control may offer a sprite of the atlas open in the
+   * sprite editor, from how the configs use it.
    */
-  playback(): Playback;
+  spritePlayback(prefix: string): Playback;
+  /** Plays a new sprite starts at: once if the atlas holds performances. */
+  newSpriteRepeat(): number;
+  /** The character's looping animations — never offered as performance parts. */
+  characterLoops(): string[];
   /** Animation names in the character's atlas — what a segment can be set to. */
   characterAnimations(): string[];
   readonly app: EditorApp;
