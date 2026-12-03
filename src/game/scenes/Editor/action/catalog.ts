@@ -99,12 +99,17 @@ export const CATALOG: CatalogGroup[] = [
   {
     id: 'rest',
     label: '作息',
-    description: '睡覺與起床，也是睡眠中其他動作的過場',
+    description: '睡覺與起床，也是睡眠中其他動作的過場；生命的增減速度',
     items: [
       // Their performances are also the bridge every other action uses while
       // asleep — see gameConfig/rules.ts.
-      { label: '睡覺', actions: ['sleep'], fields: ['animation', ...TALK] },
-      { label: '起床', actions: ['wake'], fields: ['animation', ...TALK] },
+      // A state's numbers sit on the action that enters it.
+      { label: '睡覺', actions: ['sleep'], fields: ['animation', ...TALK], numbers: [
+        { kind: 'drift', label: '睡著時生命', condition: 'sleep', stat: 'hp' },
+      ] },
+      { label: '起床', actions: ['wake'], fields: ['animation', ...TALK], numbers: [
+        { kind: 'drift', label: '醒著時生命', condition: 'normal', stat: 'hp' },
+      ] },
     ],
   },
   {
@@ -121,31 +126,16 @@ export const CATALOG: CatalogGroup[] = [
   {
     id: 'life',
     label: '生死',
-    description: '死亡、死亡中與復活的演出與台詞',
+    description: '死亡、死亡中與復活的演出與台詞；死亡與復活的門檻',
     items: [
-      { label: '死亡', actions: ['die'], fields: ['animation', ...TALK] },
+      { label: '死亡', actions: ['die'], fields: ['animation', ...TALK], numbers: [
+        { kind: 'trigger', label: '死亡門檻', action: 'die', stat: 'hp', step: 10, below: 'revive' },
+        { kind: 'drift', label: '死亡中生命', condition: 'death', stat: 'hp' },
+      ] },
       // `lock` is what every action becomes while dead (conditions.json
       // redirect). The user only ever sees it as "how the pet looks dead".
       { label: '死亡中', actions: ['lock'], fields: ['animation', ...TALK] },
-      { label: '復活', actions: ['revive'], fields: ['animation', ...TALK] },
-    ],
-  },
-  {
-    id: 'numbers',
-    label: '數值',
-    description: '生命的增減速度，與死亡、復活的門檻',
-    items: [
-      { label: '平時', actions: pair('stand'), fields: [], numbers: [
-        { kind: 'drift', label: '生命增減', condition: 'normal', stat: 'hp' },
-      ] },
-      { label: '睡覺中', actions: ['sleep'], fields: [], numbers: [
-        { kind: 'drift', label: '生命增減', condition: 'sleep', stat: 'hp' },
-      ] },
-      { label: '死亡', actions: ['die'], fields: [], numbers: [
-        { kind: 'trigger', label: '死亡門檻', action: 'die', stat: 'hp', step: 10, below: 'revive' },
-      ] },
-      { label: '復活', actions: ['revive'], fields: [], numbers: [
-        { kind: 'drift', label: '死亡中增減', condition: 'death', stat: 'hp' },
+      { label: '復活', actions: ['revive'], fields: ['animation', ...TALK], numbers: [
         { kind: 'trigger', label: '復活門檻', action: 'revive', stat: 'hp', step: 10, above: 'die' },
       ] },
     ],

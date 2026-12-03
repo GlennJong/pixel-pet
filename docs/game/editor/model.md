@@ -43,8 +43,9 @@ kept in the data but not shown.
 
 [action/catalog.ts](../../../src/game/scenes/Editor/action/catalog.ts) is the
 whole menu: groups of items, each naming the actions it edits and which
-fields it offers. `numbers` are values outside effects: a condition's drift
-(`conditions.json`) or an auto action's threshold (`autoActions.json`).
+fields it offers. `numbers` are values outside effects, on the action that
+enters the state: a condition's drift (`conditions.json`) or an auto
+action's threshold (`autoActions.json`).
 Every edit goes through
 [GameConfigProject](../../../src/game/scenes/Editor/action/GameConfigProject.ts),
 which keeps the files whole (condition cells are regenerated, variants
