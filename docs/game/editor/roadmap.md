@@ -52,20 +52,19 @@ loop).
 Header frame and dialogue box (nine-slice `textureFrame` / `frameFrame`) are
 out of scope.
 
-- [ ] P1 Integrity `animation-playback` checks by use; used both as a
+- [x] P1 Integrity `animation-playback` checks by use; used both as a
   performance and as scenery is an error.
-- [ ] P2 Sprite editor: the 播放 row offers what the sprite's uses allow and
+- [x] P2 Sprite editor: the 播放 row offers what the sprite's uses allow and
   says why ("用於演出：不能循環"); unused sprites are free.
-- [ ] P3 Performance picker lists only animations that end.
-- [ ] Rework: A3 (atlas roles), B1 and C2 currently apply a per-atlas rule;
-  they are replaced by P1–P3. Kept from B1: new sprites start at 1次 when
-  they will be performances, `repeatDelay` hidden.
+- [x] P3 Performance picker lists only animations that end.
+- [x] The interim per-atlas rule (atlas roles) is gone. Kept: a new sprite
+  starts at 1次 in an atlas that holds performances; `repeatDelay` hidden.
 
 ## B. Character
 
 - [x] B2 Export the config files that differ from the shipped ones (EXPORT
   on the first screen).
-- [ ] B3 Numbers live on the action that enters the state (replaces the 數值
+- [x] B3 Numbers live on the action that enters the state (replaces the 數值
   group): 起床 — hp drift while awake; 睡覺 — hp drift while asleep;
   死亡 — death threshold and hp drift while dead; 復活 — revive threshold.
   Death stays below revival, or the pet loops between them.
@@ -97,23 +96,37 @@ A header page in the basic editor, like the character's.
 
 - [x] H0 Drop the duplicate menu buttons (they only showed the menu is
   data-driven).
-- [ ] H0b One naming scheme for an action and everything named after it:
-  today the menu icons are `water-*` / `write-*` for the actions `eat` /
-  `work`, whose animations are `drink` / `write`.
+- [x] H0b One naming scheme for an action and everything named after it:
+  the action's name, its animation and its icons (`eat`, `eat-selected`);
+  `drink` / `write` / `water-*` renamed in the atlases, configs and the
+  ConfigEditor.
 - [ ] H1 Buttons: each button's 未選取 / 選取 icon. Open: can the number of
   buttons or what each triggers change?
 - [ ] H2 Stats: per stat, show an icon or not, show the value or not.
 - [ ] H3 Tiered icon: a stat's icon by value (`thresholds`, descending `min`);
   add / remove tiers, pick each tier's icon.
 
-## K. Cutscene — *discuss*, Pet first
+## K. Cutscene — Pet first
 
-Nothing exists yet: no cutscene data, player or trigger. More than a
-full-screen animation: it has lines, so it is shots with dialogue.
+Nothing exists yet. More than a full-screen animation: shots with dialogue.
 
-- [ ] K1 Decide its shape: shots (art + lines), how a shot ends, whether it
-  can be skipped, whether it plays once ever.
-- [ ] K2 Engine: an action field that plays a cutscene as part of the action
-  (like `move`), so auto actions, commands and menus can all start one
-  without a new trigger mechanism.
+Decided:
+- Its own scene, launched over Pet (`scene.launch`) with Pet paused, so
+  drift and idle stop with no extra code; Pet resumes untouched afterwards.
+  Separate from SceneTransition (the mask between scenes).
+- Started by an action field (like `move`); the runner waits for it to end.
+  When it plays is the auto action's business, not the cutscene's.
+- A shot's length is set in data; its lines can come before, after or with
+  it (default: with). Lines use the existing dialogue system.
+- A skip key ends it.
+- A shot's animation may loop; the cutscene as a whole plays once.
+
+- [ ] K1 Write the data shape (shots, timing, line placement, skip).
+- [ ] K2 Engine: the Cutscene scene and the action field.
 - [ ] K3 Editor page for cutscenes.
+
+## Order
+
+1. ~~Decided editor items: P1–P3, B3, H0b.~~ Done.
+2. Cutscene engine: K1, K2.
+3. Pages that need UX work: L, H, K3, then the game-like UI redesign.
