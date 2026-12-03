@@ -23,11 +23,11 @@ describe('GameConfigProject: performance', () => {
 
   it('carries an ordinary action into every condition', () => {
     const p = fresh();
-    p.setAnimation('eat', ['write']);
+    p.setAnimation('eat', ['work']);
     expect(cells(p, 'eat')).toEqual({
-      default: ['write'],
-      'condition:normal': ['write'],
-      'condition:sleep': ['wake-up', 'write', 'lay-down'],
+      default: ['work'],
+      'condition:normal': ['work'],
+      'condition:sleep': ['wake-up', 'work', 'lay-down'],
       'condition:death': ['egg'],
     });
     expect(problems(p)).toEqual([]);
@@ -36,7 +36,7 @@ describe('GameConfigProject: performance', () => {
   it('drops the bridge when sleep is a single part', () => {
     const p = fresh();
     p.setAnimation('sleep', ['sleep']);
-    expect(cells(p, 'eat')['condition:sleep']).toEqual(['drink']);
+    expect(cells(p, 'eat')['condition:sleep']).toEqual(['eat']);
     expect(cells(p, 'move-left')['condition:sleep']).toEqual(['sleep']);
     expect(problems(p)).toEqual([]);
   });
@@ -45,7 +45,7 @@ describe('GameConfigProject: performance', () => {
     const p = fresh();
     p.setAnimation('wake', ['revive']);
     p.setAnimation('sleep', ['egg', 'sleep']);
-    expect(cells(p, 'eat')['condition:sleep']).toEqual(['revive', 'drink', 'egg']);
+    expect(cells(p, 'eat')['condition:sleep']).toEqual(['revive', 'eat', 'egg']);
     expect(cells(p, 'stand-left')['condition:sleep']).toEqual(['sleep']);
     expect(problems(p)).toEqual([]);
   });

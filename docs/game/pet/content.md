@@ -38,8 +38,9 @@ overrides `buy` with the last purchase's line: a purchase plays before
 
 ## Inputs
 
-- Header menu: water → `eat`, write → `work`, sleep → `sleep` / `wake` when
-  asleep.
+- Header menu: `eat`, `work`, `sleep` (`wake` when asleep).
+- Naming: an action's animation and its menu icons carry the action's name
+  (`eat`, `eat-selected`, `eat-unselected`).
 - Chat commands: `eat`, `work` (see `system/commands.json`). Sleep is menu-only.
 
 ## Dialogue

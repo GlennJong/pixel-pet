@@ -31,8 +31,8 @@
   "menu": [
     {
       "animation": {
-        "selected": "water-selected",
-        "unselected": "water-unselected"
+        "selected": "eat-selected",
+        "unselected": "eat-unselected"
       },
       "action": {
         "default": "eat",
@@ -43,8 +43,8 @@
     },
     {
       "animation": {
-        "selected": "write-selected",
-        "unselected": "write-unselected"
+        "selected": "work-selected",
+        "unselected": "work-unselected"
       },
       "action": {
         "default": "work",

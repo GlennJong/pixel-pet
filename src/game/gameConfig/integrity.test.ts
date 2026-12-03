@@ -44,7 +44,7 @@ describe('each rule fires when broken', () => {
     ['portrait-exists', (f) => { f.character.actions.eat.dialogues![0].sentences[0].portrait = 'face-nope'; }],
     ['idle-fallback', (f) => { f.character.settings.idlePrefix = 'nope'; }],
     ['branches-complete', (f) => { delete f.character.actions.work.animationSet['condition:death']; }],
-    ['condition-presentation', (f) => { f.character.actions.eat.animationSet['condition:death'] = ['drink']; }],
+    ['condition-presentation', (f) => { f.character.actions.eat.animationSet['condition:death'] = ['eat']; }],
     ['condition-initial', (f) => { delete f.conditions.normal.initial; }],
     ['condition-initial', (f) => { f.conditions.sleep.initial = true; }],
     ['redirect-target', (f) => { f.conditions.death.redirect!.to = 'nope'; }],
@@ -82,7 +82,7 @@ describe('animation-playback reads repeat from the atlas', () => {
   const rules = (lookup: typeof atlas) => checkGameConfig(shipped, lookup).map((v) => v.rule);
 
   it('fires when a character animation loops', () => {
-    expect(rules(withRepeat(shipped.character.atlasId, 'drink', -1))).toContain('animation-playback');
+    expect(rules(withRepeat(shipped.character.atlasId, 'eat', -1))).toContain('animation-playback');
   });
 
   it('fires when room scenery does not loop', () => {

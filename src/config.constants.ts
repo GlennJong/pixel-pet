@@ -71,7 +71,7 @@ export const petSceneWording = {
   eat: "讓角色吃飯",
   work: "讓角色工作",
   sleep: "讓角色睡覺（停止自動扣血）",
-  awake: "讓角色起床（啟動自動扣血）",
+  wake: "讓角色起床（啟動自動扣血）",
   point: "恢復血量",
   base: "基本設定",
   sentences: "對話句子",

@@ -340,7 +340,7 @@
         "h": 11
       }
     },
-    "water-selected_1": {
+    "eat-selected_1": {
       "frame": {
         "x": 11,
         "y": 33,
@@ -360,7 +360,7 @@
         "h": 11
       }
     },
-    "water-selected_2": {
+    "eat-selected_2": {
       "frame": {
         "x": 22,
         "y": 33,
@@ -380,7 +380,7 @@
         "h": 11
       }
     },
-    "water-selected_3": {
+    "eat-selected_3": {
       "frame": {
         "x": 33,
         "y": 33,
@@ -400,7 +400,7 @@
         "h": 11
       }
     },
-    "water-selected_4": {
+    "eat-selected_4": {
       "frame": {
         "x": 44,
         "y": 33,
@@ -420,7 +420,7 @@
         "h": 11
       }
     },
-    "water-selected_5": {
+    "eat-selected_5": {
       "frame": {
         "x": 55,
         "y": 33,
@@ -440,7 +440,7 @@
         "h": 11
       }
     },
-    "water-unselected_1": {
+    "eat-unselected_1": {
       "frame": {
         "x": 66,
         "y": 33,
@@ -1040,7 +1040,7 @@
         "h": 11
       }
     },
-    "write-selected_1": {
+    "work-selected_1": {
       "frame": {
         "x": 77,
         "y": 33,
@@ -1060,7 +1060,7 @@
         "h": 11
       }
     },
-    "write-selected_2": {
+    "work-selected_2": {
       "frame": {
         "x": 77,
         "y": 44,
@@ -1080,7 +1080,7 @@
         "h": 11
       }
     },
-    "write-selected_3": {
+    "work-selected_3": {
       "frame": {
         "x": 77,
         "y": 55,
@@ -1100,7 +1100,7 @@
         "h": 11
       }
     },
-    "write-selected_4": {
+    "work-selected_4": {
       "frame": {
         "x": 77,
         "y": 66,
@@ -1120,7 +1120,7 @@
         "h": 11
       }
     },
-    "write-selected_5": {
+    "work-selected_5": {
       "frame": {
         "x": 0,
         "y": 77,
@@ -1140,7 +1140,7 @@
         "h": 11
       }
     },
-    "write-selected_6": {
+    "work-selected_6": {
       "frame": {
         "x": 11,
         "y": 77,
@@ -1160,7 +1160,7 @@
         "h": 11
       }
     },
-    "write-selected_7": {
+    "work-selected_7": {
       "frame": {
         "x": 22,
         "y": 77,
@@ -1180,7 +1180,7 @@
         "h": 11
       }
     },
-    "write-unselected_1": {
+    "work-unselected_1": {
       "frame": {
         "x": 33,
         "y": 77,

@@ -223,14 +223,14 @@
     "eat": {
       "animationSet": {
         "default": [
-          "drink"
+          "eat"
         ],
         "condition:normal": [
-          "drink"
+          "eat"
         ],
         "condition:sleep": [
           "wake-up",
-          "drink",
+          "eat",
           "lay-down"
         ],
         "condition:death": [
@@ -252,14 +252,14 @@
     "work": {
       "animationSet": {
         "default": [
-          "write"
+          "work"
         ],
         "condition:normal": [
-          "write"
+          "work"
         ],
         "condition:sleep": [
           "wake-up",
-          "write",
+          "work",
           "lay-down"
         ],
         "condition:death": [

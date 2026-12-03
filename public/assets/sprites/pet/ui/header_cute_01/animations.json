@@ -6,25 +6,25 @@
     "repeat": 0
   },
   {
-    "prefix": "water-unselected",
+    "prefix": "eat-unselected",
     "qty": 1,
     "freq": 1,
     "repeat": 0
   },
   {
-    "prefix": "water-selected",
+    "prefix": "eat-selected",
     "qty": 5,
     "freq": 8,
     "repeat": -1
   },
   {
-    "prefix": "write-unselected",
+    "prefix": "work-unselected",
     "qty": 1,
     "freq": 1,
     "repeat": 0
   },
   {
-    "prefix": "write-selected",
+    "prefix": "work-selected",
     "qty": 7,
     "freq": 8,
     "repeat": -1

@@ -183,33 +183,23 @@ const ConfigEditor = ({ onChange }: { onChange: () => void }): JSX.Element => {
         }}
       />
       <JsonEditor
-        title="動作：喝水"
+        title="動作：吃飯"
         wording={actionsWording}
         hide={["animationSet", "action", "user", "portrait"]}
-        value={config.pet.character.actions.drink}
+        value={config.pet.character.actions.eat}
         onChange={(data) => {
-          config.pet.character.actions.drink = data;
+          config.pet.character.actions.eat = data;
           setConfig({ ...config });
         }}
       />
       <JsonEditor
-        title="動作：戰鬥"
+        title="動作：工作"
         wording={actionsWording}
         hide={["animationSet", "action", "user", "portrait"]}
-        value={config.pet.character.actions.write}
-        onChange={(data) => {
-          config.pet.character.actions.write = data;
-          setConfig({ ...config });
-        }}
-      />
-      <JsonEditor
-        title="動作：寫字"
-        wording={actionsWording}
-        hide={["animationSet", "action", "user", "portrait"]}
-        value={config.pet.character.actions.write}
+        value={config.pet.character.actions.work}
         template={templates}
         onChange={(data) => {
-          config.pet.character.actions.write = data;
+          config.pet.character.actions.work = data;
           setConfig({ ...config });
         }}
       />
@@ -228,10 +218,10 @@ const ConfigEditor = ({ onChange }: { onChange: () => void }): JSX.Element => {
         title="動作：起床"
         wording={actionsWording}
         hide={["animationSet", "action", "user", "portrait", "effect"]}
-        value={config.pet.character.actions.awake}
+        value={config.pet.character.actions.wake}
         template={templates}
         onChange={(data) => {
-          config.pet.character.actions.awake = data;
+          config.pet.character.actions.wake = data;
           setConfig({ ...config });
         }}
       />
