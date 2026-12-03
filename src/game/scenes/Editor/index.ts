@@ -4,12 +4,24 @@ import { EditorState, WorkspaceAtlasEntry } from './types';
 import { ScreenHost } from './navigation/ScreenHost';
 import { SCREENS } from './navigation/registry';
 import { EditorApp, ScreenParams } from './navigation/types';
-import { buildSpriteEditorExport, downloadSpriteEditorExport } from './utils/export';
+import { buildSpriteEditorExport, downloadBlob, downloadSpriteEditorExport } from './utils/export';
+import { liveAtlasLookup } from './utils/liveAtlas';
 import { removeEditorImageTextures } from './utils/texture';
 import { loadEditableAtlasList } from './utils/template';
 import { loadWorkspaceAtlasProject } from './utils/workspaceAtlas';
 import { saveAtlasCustomization, setCustomizationActive, reloadAtlasIntoScene } from '@/game/customization';
-import { getStaticData } from '@/game/staticData';
+import { getStaticData, setStaticDataPath } from '@/game/staticData';
+import { saveConfigOverlay } from '@/game/configOverlay';
+import { initI18n } from '@/game/utils/i18n';
+import { assetUrl } from '@/utils/assetUrl';
+import {
+  changedFiles,
+  checkGameConfig,
+  GAME_CONFIG_FILES,
+  GAME_CONFIG_KEYS,
+  GameConfigFiles,
+  IntegrityViolation,
+} from '@/game/gameConfig';
 import { AtlasEntry } from '@/game/assets';
 import { COLORS, FONT_CJK, BANNER_AUTOHIDE_MS, hex } from './constants';
 import { GameConfigProject } from './action/GameConfigProject';
@@ -66,9 +78,11 @@ export default class EditorScene extends Scene implements EditorApp {
   private state: EditorState = { projectName: '', images: [], sprites: [] };
   /**
    * The game config the basic editor changes. Re-read from the loaded game on
-   * every start: edits live in memory only until saving exists.
+   * every start; saved when the user leaves the editor (publishConfig).
    */
   private config?: GameConfigProject;
+  /** The game config as the game has it now: what `config` is saved against. */
+  private savedConfig?: GameConfigFiles;
   /** A sprite project is loaded and may hold edits the game has not got yet. */
   private spritesOpen = false;
   /** A screen transition is running; input waits for it. */
@@ -87,6 +101,7 @@ export default class EditorScene extends Scene implements EditorApp {
     this.state = { projectName: this.targetAtlasId || '', images: [], sprites: [] };
     const files = gameConfigFromStaticData();
     this.config = files ? new GameConfigProject(files) : undefined;
+    this.savedConfig = files ? structuredClone(files) : undefined;
   }
 
   create() {
@@ -332,6 +347,75 @@ export default class EditorScene extends Scene implements EditorApp {
     }
   }
 
+  /**
+   * Make the basic editor's edits live: save the changed files for the next
+   * start (configOverlay) and put them into the running game now.
+   *
+   * Refused, with a banner, when the edits break the config — checked against
+   * the atlases as the game has them. Only problems the edits brought count:
+   * one that was there before (a sprite edit, a hand-edited file) is not the
+   * user's to fix here, and must not lock them in the editor.
+   */
+  async publishConfig(): Promise<boolean> {
+    if (!this.config || !this.savedConfig) return true;
+    const next = this.config.snapshot();
+    const changed = changedFiles(this.savedConfig, next);
+    if (Object.keys(changed).length === 0) return true;
+
+    const atlas = liveAtlasLookup(this);
+    const id = (v: IntegrityViolation) => `${v.rule}|${v.detail}`;
+    const before = new Set(checkGameConfig(this.savedConfig, atlas).map(id));
+    const added = checkGameConfig(next, atlas).filter((v) => !before.has(id(v)));
+    if (added.length > 0) {
+      console.error('[Editor] The edits break the game config', added);
+      this.showBanner(`無法儲存：${added[0].detail}`);
+      return false;
+    }
+
+    try {
+      saveConfigOverlay(changed);
+    } catch (error) {
+      console.error('[Editor] Saving the config failed', error);
+      this.showBanner(`無法儲存：${describeError(error)}`);
+      return false;
+    }
+    for (const key of GAME_CONFIG_KEYS) {
+      if (changed[key] !== undefined) setStaticDataPath(GAME_CONFIG_FILES[key].path, structuredClone(changed[key]));
+    }
+    if (changed.locale) initI18n(changed.locale);
+    this.savedConfig = next;
+    console.log('[Editor] Saved config files:', Object.keys(changed));
+    return true;
+  }
+
+  /**
+   * Download the config files the edits make differ from the shipped ones,
+   * named after where they go (`pet_character_core.json` is
+   * configs/pet/character/core.json).
+   */
+  async exportConfig(): Promise<void> {
+    if (!this.config) return;
+    const next = this.config.snapshot();
+    try {
+      const shipped = await Promise.all(GAME_CONFIG_KEYS.map(async (key) => {
+        const res = await fetch(assetUrl(GAME_CONFIG_FILES[key].file));
+        if (!res.ok) throw new Error(`Could not read ${GAME_CONFIG_FILES[key].file}`);
+        return [key, await res.json()] as const;
+      }));
+      const differ = changedFiles(Object.fromEntries(shipped) as unknown as GameConfigFiles, next);
+      const keys = GAME_CONFIG_KEYS.filter((k) => differ[k] !== undefined);
+      if (keys.length === 0) { this.showBanner('沒有修改', false); return; }
+      for (const key of keys) {
+        const name = GAME_CONFIG_FILES[key].file.replace(/^configs\//, '').replace(/\//g, '_');
+        downloadBlob(name, new Blob([`${JSON.stringify(next[key], null, 2)}\n`], { type: 'application/json' }));
+      }
+      console.log('[Editor] Exported config files:', keys);
+    } catch (error) {
+      console.error('[Editor] Config export failed', error);
+      this.showBanner(`Export failed: ${describeError(error)}`);
+    }
+  }
+
   // ── Private ────────────────────────────────────────────────────────────────
 
   /** Animation names in the character's atlas, in the order the atlas lists them. */
@@ -357,6 +441,7 @@ export default class EditorScene extends Scene implements EditorApp {
   /** Leave the editor — with any sprite edits made live first. */
   private async exitEditor() {
     if (!(await this.publishSprites())) return;
+    if (!(await this.publishConfig())) return;
     this.scene.start(this.returnSceneKey || 'MainScene');
   }
 

@@ -115,6 +115,13 @@ export interface EditorApp {
    */
   publishSprites(): Promise<boolean>;
   exportArtifacts(): Promise<void>;
+  /**
+   * Save the basic editor's edits and make them live. Runs on leaving the
+   * editor; false (with a banner) when the edits break the config.
+   */
+  publishConfig(): Promise<boolean>;
+  /** Download the config files that differ from the shipped ones. */
+  exportConfig(): Promise<void>;
   /** False while the library has nothing for the sprite editor to frame. */
   canLeaveLibrary(): boolean;
   /** Hand the frame-selector's result back to the card it was opened from. */

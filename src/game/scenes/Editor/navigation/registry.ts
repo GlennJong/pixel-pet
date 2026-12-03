@@ -39,7 +39,7 @@ import { LibraryProceedPayload } from '../types';
 
 // ── Shared buttons ───────────────────────────────────────────────────────────
 
-/** Download the sprite sheet files. Edits themselves apply on their own. */
+/** Download the files being edited. Edits themselves apply on their own. */
 const EXPORT: ButtonConfig = { key: 'export', label: 'EXPORT' };
 const EXIT: ButtonConfig = { key: 'exit', label: '離開' };
 
@@ -136,7 +136,7 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
 
   /** B1 — the editor's first screen: the groups in action/catalog.ts. */
   groups: {
-    nav: () => [{ key: 'animation', label: '動畫集' }, EXIT],
+    nav: () => [{ key: 'animation', label: '動畫集' }, EXPORT, EXIT],
     navAlign: 'right',
     shortcuts: { Escape: 'cancel' },
     build: (ctx) => {
@@ -159,6 +159,8 @@ export const SCREENS: Record<ScreenId, ScreenSpec<any>> = {
     actions: {
       // The sprite editor, for drawing the animations themselves.
       animation: { run: (ctx) => ctx.go({ screen: 'picker', root: false, returnTo: { screen: 'groups' } }) },
+      // The config files the edits change, for putting back into the repo.
+      export: { run: (ctx) => ctx.app.exportConfig() },
       exit: { run: (ctx) => ctx.exitEditor() },
     },
     events: {

@@ -6,6 +6,7 @@ import { ProgressBar } from "../components/ProgressBar";
 import { PROGRESS_BAR_CONFIG } from "../constants";
 import { runtimeData } from "../runtimeData";
 import { getAtlasCustomizations } from "../customization";
+import { applyConfigOverlay } from "../configOverlay";
 import { AtlasEntry } from "@/game/assets";
 
 interface PreloadConfig extends Partial<StaticDataSchema> {
@@ -69,6 +70,7 @@ export class Preloader extends Scene {
 
     if (customConfig) {
       this._applyAtlasCustomizations(customConfig);
+      applyConfigOverlay(customConfig as Record<string, unknown>);
       this.cache.json.add("config", customConfig);
       this._preloadAssetsFromConfig(customConfig);
     } else {
@@ -94,6 +96,8 @@ export class Preloader extends Scene {
 
               if (num === data.length) {
                 this._applyAtlasCustomizations(result);
+                // The editor's saved edits, file by file, over the shipped ones.
+                applyConfigOverlay(result as Record<string, unknown>);
                 this.cache.json.add("config", result);
                 this._preloadAssetsFromConfig(result);
               }
